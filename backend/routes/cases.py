@@ -670,3 +670,74 @@ def refer_from_api(
     
     return case
 
+
+@router.delete("/{case_id}")
+def delete_case(
+    case_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.require_role([
+        models.RoleEnum.ADMIN,
+        models.RoleEnum.GENERAL_COORDINATOR,
+        models.RoleEnum.COORDINATOR
+    ]))
+):
+    """
+    Elimina un caso/expediente de alumno (tanto en Lista de Espera como asignado/activo/cerrado)
+    junto con sus sesiones, citas, evaluaciones y datos de proceso.
+    Si el participante no tiene otros casos registrados, también elimina el participante.
+    """
+    case = db.query(models.Case).filter(models.Case.id == case_id).first()
+    if not case:
+        raise HTTPException(status_code=404, detail="Expediente no encontrado.")
+
+    if current_user.role == models.RoleEnum.COORDINATOR and case.site_id != current_user.site_id:
+        raise HTTPException(status_code=403, detail="No puedes eliminar alumnos de otra sede.")
+
+    participant_id = case.participant_id
+    student_name = case.participant.full_name if case.participant else f"Caso #{case_id}"
+
+    # 1. Delete appointments & appointment_topics linked to this case
+    appt_ids = [a.id for a in db.query(models.Appointment.id).filter(models.Appointment.case_id == case_id).all()]
+    if appt_ids:
+        db.query(models.AppointmentTopic).filter(
+            models.AppointmentTopic.appointment_id.in_(appt_ids)
+        ).delete(synchronize_session=False)
+        db.query(models.Appointment).filter(
+            models.Appointment.id.in_(appt_ids)
+        ).delete(synchronize_session=False)
+
+    # 2. Delete form submissions (and their values/attachments) linked to this case or its sessions
+    sess_ids = [s.id for s in db.query(models.Session.id).filter(models.Session.case_id == case_id).all()]
+    sub_query = db.query(models.FormSubmission).filter(models.FormSubmission.case_id == case_id)
+    subs = sub_query.all()
+    if sess_ids:
+        sess_subs = db.query(models.FormSubmission).filter(models.FormSubmission.session_id.in_(sess_ids)).all()
+        seen_sub_ids = {s.id for s in subs}
+        for ss in sess_subs:
+            if ss.id not in seen_sub_ids:
+                subs.append(ss)
+    for sub in subs:
+        db.delete(sub)
+
+    # 3. Delete sessions and process data
+    db.query(models.Session).filter(models.Session.case_id == case_id).delete(synchronize_session=False)
+    db.query(models.CaseProcessData).filter(models.CaseProcessData.case_id == case_id).delete(synchronize_session=False)
+
+    # 4. Delete the case itself
+    db.delete(case)
+    db.flush()
+
+    # 5. If the participant has no other remaining cases, also clean up participant + any participant-only submissions
+    if participant_id:
+        other_cases = db.query(models.Case).filter(models.Case.participant_id == participant_id).count()
+        if other_cases == 0:
+            p_subs = db.query(models.FormSubmission).filter(models.FormSubmission.participant_id == participant_id).all()
+            for ps in p_subs:
+                db.delete(ps)
+            part = db.query(models.Participant).filter(models.Participant.id == participant_id).first()
+            if part:
+                db.delete(part)
+
+    db.commit()
+    return {"status": "deleted", "case_id": case_id, "student_name": student_name}
+

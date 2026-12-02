@@ -264,7 +264,21 @@ layout = dbc.Container([
                         dbc.Button("Editar Directorio", id="btn-open-consultants-modal", color="secondary", size="sm")
                     ], className="float-end")
                 ], className="mb-4 w-100"),
-                dcc.Dropdown(id="consultant-metrics-dropdown", placeholder="Seleccione un consultante asignado..."),
+                dbc.Row([
+                    dbc.Col(dcc.Dropdown(id="consultant-metrics-dropdown", placeholder="Seleccione un consultante..."), width=12, md=9, className="mb-2 mb-md-0"),
+                    dbc.Col(
+                        dbc.Button(
+                            [html.I(className="bi bi-trash me-1"), "Quitar Alumno"],
+                            id="btn-delete-consultant-tab",
+                            color="danger",
+                            outline=True,
+                            className="w-100 fw-semibold"
+                        ),
+                        width=12, md=3
+                    )
+                ], className="g-2 align-items-center"),
+                dbc.Alert(id="delete-consultant-tab-alert", is_open=False, duration=8000, className="mt-2 mb-0 py-2 small"),
+                dcc.Store(id="case-deleted-trigger", data=0),
                 dcc.Download(id="download-conglomerate-csv"),
                 html.Div(id="consultant-metrics-content", className="mt-4")
             ]), className="border-top-0 border-light mb-4 shadow-sm"),
@@ -501,7 +515,8 @@ layout = dbc.Container([
             dbc.Alert(id="assign-alert", is_open=False, color="success", className="mt-3")
         ]),
         dbc.ModalFooter([
-            dbc.Button("Cancelar", id="assign-cancel", className="ms-auto", n_clicks=0),
+            dbc.Button([html.I(className="bi bi-trash me-1"), "Eliminar Alumno"], id="assign-delete-case", color="danger", outline=True, className="me-auto", n_clicks=0),
+            dbc.Button("Cancelar", id="assign-cancel", n_clicks=0),
             dbc.Button("Asignar", id="assign-submit", color="primary", n_clicks=0)
         ])
     ], id="assign-modal", is_open=False),
@@ -554,10 +569,11 @@ def handle_sync_limesurvey(n_clicks, current_trigger, token):
     Input("coord-tabs", "active_tab"),
     Input("assign-modal", "is_open"), # Refresh on close
     Input("sync-limesurvey-trigger", "data"),
+    Input("case-deleted-trigger", "data"),
     Input("auth-token", "data"),
     prevent_initial_call=False
 )
-def load_waitlist(pathname, active_tab, modal_open, sync_trigger, token):
+def load_waitlist(pathname, active_tab, modal_open, sync_trigger, case_deleted, token):
     if not token or modal_open:
         return no_update, no_update, no_update, no_update
         
@@ -768,9 +784,11 @@ def load_waitlist(pathname, active_tab, modal_open, sync_trigger, token):
     Input("auth-token", "data"),
     Input("sync-limesurvey-trigger", "data"),
     Input("therapist-added-trigger", "data"),
+    Input("case-deleted-trigger", "data"),
+    Input("assign-modal", "is_open"),
     prevent_initial_call=False
 )
-def load_site_metrics(pathname, token, sync_trigger=None, th_added=None):
+def load_site_metrics(pathname, token, sync_trigger=None, th_added=None, case_deleted=None, modal_open=False):
     empty_hours = go.Figure().update_layout(title="Horas Clínicas por Semana (Sin sesiones registradas aún)")
     empty_demand = go.Figure().update_layout(title="Evolución de Solicitudes, Atendidos y Lista de Espera (Sin datos aún)")
     if not token:
@@ -1036,10 +1054,12 @@ def update_title(pathname, token):
     Output("feedback-therapist-filter", "options"),
     Input("coord-url", "pathname"),
     Input("therapist-added-trigger", "data"),
+    Input("case-deleted-trigger", "data"),
+    Input("assign-modal", "is_open"),
     Input("auth-token", "data"),
     prevent_initial_call=False
 )
-def load_metrics_dropdowns(pathname, th_added, token):
+def load_metrics_dropdowns(pathname, th_added, case_deleted, modal_open, token):
     if not token:
         return [], [], [], []
     
@@ -1412,11 +1432,13 @@ def download_therapists_csv(n_clicks, table_data):
     Output("consultants-directory-table", "data"),
     Input("coord-url", "pathname"),
     Input("add-consultant-modal", "is_open"),
+    Input("assign-modal", "is_open"),
+    Input("case-deleted-trigger", "data"),
     Input("upload-consultants-data", "contents"),
     State("auth-token", "data"),
     prevent_initial_call=False
 )
-def load_consultants_directory(pathname, is_add_open, upload_contents, token):
+def load_consultants_directory(pathname, is_add_open, is_assign_open, case_deleted, upload_contents, token):
     ctx = dash.callback_context
     trigger_id = ctx.triggered[0]["prop_id"].split(".")[0] if ctx.triggered else None
 
@@ -1804,6 +1826,7 @@ def download_therapist_conglomerate_csv(n_clicks, token):
     Input("consultants-directory-table", "selected_rows"),
     Input("assign-cancel", "n_clicks"),
     Input("assign-submit", "n_clicks"),
+    Input("assign-delete-case", "n_clicks"),
     State("waitlist-table", "data"),
     State("consultants-directory-table", "data"),
     State("auth-token", "data"),
@@ -1811,7 +1834,7 @@ def download_therapist_conglomerate_csv(n_clicks, token):
     State("assign-therapist-dropdown", "value"),
     State("selected-case-id", "data")
 )
-def handle_modal(wl_rows, cons_rows, btn_cancel, btn_submit, wl_data, cons_data, token, is_open, therapist_id, selected_case_data):
+def handle_modal(wl_rows, cons_rows, btn_cancel, btn_submit, btn_delete, wl_data, cons_data, token, is_open, therapist_id, selected_case_data):
     ctx = dash.callback_context
     if not ctx.triggered:
         return is_open, no_update, no_update, no_update, no_update, no_update, no_update
@@ -1879,6 +1902,16 @@ def handle_modal(wl_rows, cons_rows, btn_cancel, btn_submit, wl_data, cons_data,
         
     if trigger_id == "assign-cancel":
         return False, no_update, no_update, no_update, no_update, [], []
+
+    if trigger_id == "assign-delete-case":
+        case_id = selected_case_data
+        if case_id:
+            try:
+                requests.delete(f"{API_URL}/cases/{case_id}", headers=headers)
+                return False, None, no_update, no_update, no_update, [], []
+            except Exception as e:
+                print(f"Error deleting case {case_id}: {e}")
+        return False, None, no_update, no_update, no_update, [], []
         
     if trigger_id == "assign-submit" and therapist_id:
         case_id = selected_case_data
@@ -2177,6 +2210,34 @@ def confirm_remove_therapist(n_clicks, therapist_id, mig_values, mig_ids, curren
             return True, f"Error: {detail}", "danger", True, no_update, no_update, no_update, no_update, no_update
     except Exception as e:
         return True, f"Error de conexión: {e}", "danger", True, no_update, no_update, no_update, no_update, no_update
+
+
+@callback(
+    Output("delete-consultant-tab-alert", "children"),
+    Output("delete-consultant-tab-alert", "color"),
+    Output("delete-consultant-tab-alert", "is_open"),
+    Output("consultant-metrics-dropdown", "value"),
+    Output("case-deleted-trigger", "data"),
+    Input("btn-delete-consultant-tab", "n_clicks"),
+    State("consultant-metrics-dropdown", "value"),
+    State("case-deleted-trigger", "data"),
+    State("auth-token", "data"),
+    prevent_initial_call=True
+)
+def delete_consultant_from_tab(n_clicks, case_id, current_trigger, token):
+    if not n_clicks or not token:
+        return no_update, no_update, no_update, no_update, no_update
+    if not case_id:
+        return "Primero selecciona en el menú desplegable al alumno que deseas quitar.", "warning", True, no_update, no_update
+    headers = {"Authorization": f"Bearer {token}"}
+    try:
+        res = requests.delete(f"{API_URL}/cases/{case_id}", headers=headers)
+        if res.status_code == 200:
+            name = res.json().get("student_name", f"Caso #{case_id}")
+            return f"Alumno '{name}' eliminado correctamente del sistema.", "success", True, None, (current_trigger or 0) + 1
+        return f"Error: {res.json().get('detail', 'No se pudo eliminar')}", "danger", True, no_update, no_update
+    except Exception as e:
+        return f"Error de conexión: {e}", "danger", True, no_update, no_update
 
 # --- Add Consultant Callbacks ---
 @callback(
