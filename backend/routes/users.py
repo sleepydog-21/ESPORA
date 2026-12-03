@@ -447,14 +447,19 @@ def submit_feedback(
     import datetime
     current_year, current_week, _ = datetime.date.today().isocalendar()
     
-    # Check if already submitted to prevent duplicates
+    # Upsert: if already submitted this week (e.g. manual update), update scores cleanly
     exists = db.query(models.TherapistFeedback).filter(
         models.TherapistFeedback.therapist_id == current_user.id,
         models.TherapistFeedback.year == current_year,
         models.TherapistFeedback.week == current_week
     ).first()
     if exists:
-        raise HTTPException(status_code=400, detail="Feedback already submitted for this week")
+        exists.q1_score = feedback.q1_score
+        exists.q2_score = feedback.q2_score
+        exists.submitted_at = datetime.datetime.utcnow()
+        db.commit()
+        db.refresh(exists)
+        return exists
         
     db_feedback = models.TherapistFeedback(
         therapist_id=current_user.id,

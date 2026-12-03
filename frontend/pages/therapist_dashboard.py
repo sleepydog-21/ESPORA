@@ -36,7 +36,8 @@ layout = dbc.Container([
 
     dbc.Row([
         dbc.Col([
-            dbc.Button([html.I(className="bi bi-exclamation-triangle-fill me-2"), "Protocolo API"], id="btn-open-api-walkin", color="warning", className="mb-4 float-start fw-bold shadow-sm px-4"),
+            dbc.Button([html.I(className="bi bi-exclamation-triangle-fill me-2"), "Protocolo API"], id="btn-open-api-walkin", color="warning", className="mb-4 float-start fw-bold shadow-sm px-4 me-2"),
+            dbc.Button([html.I(className="bi bi-heart-pulse me-2"), "Encuesta de Bienestar"], id="btn-open-feedback-manual", color="outline-info", className="mb-4 float-start fw-semibold"),
             dbc.Button([html.I(className="bi bi-calendar-plus me-2"), "Agendar Cita Única"], id="btn-add-single", color="outline-primary", className="mb-4 float-end mx-2"),
             dbc.Button([html.I(className="bi bi-calendar2-week me-2"), "Iniciar Protocolo Bi-semanal"], id="btn-open-protocol", color="primary", className="mb-4 float-end")
         ], width=12)
@@ -900,8 +901,8 @@ def send_reminder_email(n_clicks, session_id, token):
 @callback(
     Output("feedback-modal", "is_open", allow_duplicate=True),
     Input("therapist-url", "pathname"),
-    State("auth-token", "data"),
-    prevent_initial_call=True
+    Input("auth-token", "data"),
+    prevent_initial_call="initial_duplicate"
 )
 def check_feedback_status_on_load(pathname, token):
     if not token or pathname != "/therapist":
@@ -921,6 +922,7 @@ def check_feedback_status_on_load(pathname, token):
     Output("feedback-modal", "is_open"),
     Output("feedback-alert", "children"),
     Output("feedback-alert", "is_open"),
+    Input("btn-open-feedback-manual", "n_clicks"),
     Input("btn-submit-feedback", "n_clicks"),
     Input("btn-skip-feedback", "n_clicks"),
     State("feedback-q1", "value"),
@@ -928,12 +930,15 @@ def check_feedback_status_on_load(pathname, token):
     State("auth-token", "data"),
     prevent_initial_call=True
 )
-def handle_feedback_submission(submit_clicks, skip_clicks, q1, q2, token):
+def handle_feedback_submission(open_clicks, submit_clicks, skip_clicks, q1, q2, token):
     ctx = dash.callback_context
     if not ctx.triggered:
         return dash.no_update, dash.no_update, dash.no_update
         
     trigger_id = ctx.triggered[0]["prop_id"].split(".")[0]
+
+    if trigger_id == "btn-open-feedback-manual":
+        return True, "", False
     
     if trigger_id == "btn-skip-feedback":
         return False, "", False
