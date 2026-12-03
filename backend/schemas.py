@@ -207,7 +207,7 @@ class CaseResponse(CaseBase):
     closed_at: Optional[datetime] = None
     participant: ParticipantResponse
     sessions: List[SessionResponse] = []
-    process_data: Optional[Any] = None
+    process_data: Optional["CaseProcessDataResponse"] = None
 
     class Config:
         from_attributes = True
@@ -414,4 +414,6 @@ class CaseSendEmailRequest(BaseModel):
     body: str
     email_type: Optional[str] = "custom"
     recipient_email: Optional[EmailStr] = None
+
+CaseResponse.model_rebuild()
 

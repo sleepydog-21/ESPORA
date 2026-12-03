@@ -319,7 +319,7 @@ def main():
                         modality=models.ModalityEnum.IN_PERSON if s_i % 2 == 0 else models.ModalityEnum.ONLINE,
                         therapist_notes=f"Sesión #{s_i+1} completada. Evolución clínica favorable.",
                         status="completed",
-                        worked_issues=st["issues"]
+                        worked_issues={k: True for k in st["issues"]}
                     ))
                     db.add(models.Appointment(
                         therapist_id=th_id,
@@ -338,7 +338,7 @@ def main():
                         modality=models.ModalityEnum.ONLINE,
                         therapist_notes="Paciente canceló por examen práctico.",
                         status="cancelled",
-                        worked_issues=[]
+                        worked_issues={}
                     ))
                     db.add(models.Appointment(
                         therapist_id=th_id,
@@ -357,7 +357,7 @@ def main():
                         modality=models.ModalityEnum.IN_PERSON,
                         therapist_notes="Sesión de seguimiento programada.",
                         status="scheduled",
-                        worked_issues=[]
+                        worked_issues={}
                     ))
                     db.add(models.Appointment(
                         therapist_id=th_id,
