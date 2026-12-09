@@ -446,6 +446,19 @@ def rebuild_all():
             question_text="Si lo deseas, explícanos brevemente en qué situación de riesgo te sientes (opcional)",
             attributes={"display_rows": "3"},
         )
+        import_q(
+            skey, sid1, gid1_b, title="discapacidadsn", qtype="L", order=5, mandatory="Y",
+            question_text="¿Te identificas como una persona con discapacidad o vives con alguna condición de salud permanente?",
+            answers=[
+                ("SI", "Sí"),
+                ("NO", "No"),
+            ],
+        )
+        import_q(
+            skey, sid1, gid1_b, title="discapacidadcual", qtype="S", order=6, mandatory="N",
+            relevance='discapacidadsn.NAOK == "SI"',
+            question_text="En caso afirmativo, indícanos cuál (discapacidad o condición de salud permanente):",
+        )
 
         welcome_1 = (
             LOGO_BANNER_HTML +
