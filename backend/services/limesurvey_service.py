@@ -436,39 +436,45 @@ class LimeSurveyService:
             db.commit()
             db.refresh(template)
 
-        submission = models.FormSubmission(
-            form_template_id=template.id,
-            participant_id=participant.id,
-            case_id=case.id
-        )
-        db.add(submission)
-        db.flush()
+        already_has_intake = db.query(models.FormSubmission).filter(
+            models.FormSubmission.case_id == case.id,
+            models.FormSubmission.form_template_id == template.id
+        ).first()
 
-        for key, value in data.items():
-            if value is None or str(value).strip() == "":
-                continue
-
-            field = db.query(models.FormField).filter(
-                models.FormField.form_template_id == template.id,
-                models.FormField.name == key
-            ).first()
-
-            if not field:
-                field = models.FormField(
-                    form_template_id=template.id,
-                    name=key,
-                    label=key.replace('_', ' ').capitalize(),
-                    field_type=models.FieldTypeEnum.STRING
-                )
-                db.add(field)
-                db.flush()
-
-            field_val = models.FormFieldValue(
-                form_submission_id=submission.id,
-                form_field_id=field.id,
-                value_text=str(value)
+        if not already_has_intake:
+            submission = models.FormSubmission(
+                form_template_id=template.id,
+                participant_id=participant.id,
+                case_id=case.id
             )
-            db.add(field_val)
+            db.add(submission)
+            db.flush()
+
+            for key, value in data.items():
+                if value is None or str(value).strip() == "":
+                    continue
+
+                field = db.query(models.FormField).filter(
+                    models.FormField.form_template_id == template.id,
+                    models.FormField.name == key
+                ).first()
+
+                if not field:
+                    field = models.FormField(
+                        form_template_id=template.id,
+                        name=key,
+                        label=key.replace('_', ' ').capitalize(),
+                        field_type=models.FieldTypeEnum.STRING
+                    )
+                    db.add(field)
+                    db.flush()
+
+                field_val = models.FormFieldValue(
+                    form_submission_id=submission.id,
+                    form_field_id=field.id,
+                    value_text=str(value)
+                )
+                db.add(field_val)
 
         db.commit()
 
