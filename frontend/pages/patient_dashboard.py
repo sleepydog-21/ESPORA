@@ -30,13 +30,55 @@ def layout(case_id=None, **kwargs):
         ]),
         dbc.Alert(id="refer-api-alert", is_open=False, duration=8000, className="mb-3 fw-semibold"),
 
-        # Row 1: Resumen del Paciente + Línea de Tiempo de Sesiones
+        # Row 1: Resumen del Paciente + Notas Clínicas/Voz (izq) | Línea de Tiempo de Sesiones (der)
         dbc.Row([
             dbc.Col([
                 dbc.Card([
                     dbc.CardHeader(html.H5([html.I(className="bi bi-person-vcard me-2 text-primary"), "Resumen del Paciente"], className="mb-0")),
                     dbc.CardBody([
                         html.Div(id="patient-info-content"),
+                    ])
+                ], className="mb-4 shadow-sm border-0 glass-card"),
+
+                # Notas Clínicas y Notas de Voz (Grabadora + Adjuntos) — ARRIBA para acceso inmediato
+                dbc.Card([
+                    dbc.CardHeader(html.H5([html.I(className="bi bi-journal-text me-2 text-primary"), "Notas Clínicas y Notas de Voz"], className="mb-0")),
+                    dbc.CardBody([
+                        dbc.Label("Nota Clínica Escrita:", className="small fw-semibold text-secondary mb-1"),
+                        dbc.Textarea(id="quick-submission-free-notes", placeholder="Escribe aquí notas clínicas de sesión, observaciones, acuerdos o transcripción...", rows=4, className="mb-3"),
+
+                        dbc.Label("Grabar Nota de Voz (Micrófono):", className="small fw-semibold text-secondary mb-1"),
+                        dbc.Row([
+                            dbc.Col(dbc.Button([html.I(className="bi bi-mic-fill me-1"), "Grabar Nota de Voz"], id="btn-voice-start", color="danger", outline=True, size="sm", className="w-100 fw-semibold"), width=7),
+                            dbc.Col(dbc.Button([html.I(className="bi bi-stop-fill me-1"), "Detener"], id="btn-voice-stop", color="secondary", size="sm", disabled=True, className="w-100 fw-semibold"), width=5),
+                        ], className="mb-1"),
+                        html.Div(id="voice-status-text", className="small text-muted mb-1"),
+                        html.Div(id="voice-preview-container", className="mb-2"),
+                        dcc.Input(id="voice-recording-data", type="hidden", value=""),
+                        html.Div(id="voice-dummy-start", style={"display": "none"}),
+                        html.Div(id="voice-dummy-stop", style={"display": "none"}),
+
+                        dbc.Label("O adjuntar archivo (Audio MP3/WAV/M4A, Imagen o PDF):", className="small fw-semibold text-secondary mt-2 mb-1"),
+                        dcc.Upload(
+                            id="quick-submission-upload",
+                            children=html.Div(["Arrastra y suelta o selecciona un archivo (Audio, Imagen, PDF, Texto)"]),
+                            style={
+                                'width': '100%',
+                                'height': '50px',
+                                'lineHeight': '50px',
+                                'borderWidth': '1px',
+                                'borderStyle': 'dashed',
+                                'borderRadius': '5px',
+                                'textAlign': 'center',
+                                'marginBottom': '10px',
+                                'cursor': 'pointer'
+                            },
+                            multiple=False
+                        ),
+                        html.Div(id="quick-submission-upload-preview", className="mb-2 text-muted small"),
+                        dcc.Store(id="quick-submission-upload-store", data=None),
+                        dbc.Button([html.I(className="bi bi-floppy me-2"), "Guardar Nota Clínica / Nota de Voz en Expediente"], id="btn-submit-quick-submission", color="success", className="w-100 fw-semibold"),
+                        dbc.Alert(id="quick-submission-alert", is_open=False, color="success", className="mt-3")
                     ])
                 ], className="mb-4 shadow-sm border-0 glass-card"),
             ], width=12, md=6),
@@ -47,13 +89,13 @@ def layout(case_id=None, **kwargs):
                         dbc.Col(dbc.Button("Agendar Única", id="btn-open-schedule", color="primary", size="sm", className="float-end"), width="auto")
                     ])),
                     dbc.CardBody([
-                        html.Div(id='sessions-timeline-container', style={'maxHeight': '360px', 'overflowY': 'auto'})
+                        html.Div(id='sessions-timeline-container', style={'maxHeight': '620px', 'overflowY': 'auto'})
                     ])
                 ], className="mb-4 shadow-sm border-0 glass-card")
             ], width=12, md=6),
         ]),
 
-        # Row 2: Datos de Control del Proceso Terapéutico (PRIMERO, antes de Fichas de Ingreso / Evaluaciones)
+        # Row 2: Datos de Control del Proceso Terapéutico (antes de Fichas de Ingreso / Evaluaciones)
         dbc.Row([
             dbc.Col([
                 dbc.Card([
@@ -249,64 +291,18 @@ def layout(case_id=None, **kwargs):
             ], width=12)
         ]),
 
-        # Row 3: Notas Clínicas / Voz (izquierda) + Historial de Evaluaciones / Fichas de Ingreso (derecha)
+        # Row 3: Historial de Evaluaciones Clínicas (Fichas y Cuestionarios) — al final
         dbc.Row([
-            dbc.Col([
-                # Notas Clínicas y Notas de Voz (Grabadora + Adjuntos)
-                dbc.Card([
-                    dbc.CardHeader(html.H5([html.I(className="bi bi-journal-text me-2 text-primary"), "Notas Clínicas y Notas de Voz"], className="mb-0")),
-                    dbc.CardBody([
-                        dbc.Label("Nota Clínica Escrita:", className="small fw-semibold text-secondary mb-1"),
-                        dbc.Textarea(id="quick-submission-free-notes", placeholder="Escribe aquí notas clínicas de sesión, observaciones, acuerdos o transcripción...", rows=4, className="mb-3"),
-
-                        dbc.Label("Grabar Nota de Voz (Micrófono):", className="small fw-semibold text-secondary mb-1"),
-                        dbc.Row([
-                            dbc.Col(dbc.Button([html.I(className="bi bi-mic-fill me-1"), "Grabar Nota de Voz"], id="btn-voice-start", color="danger", outline=True, size="sm", className="w-100 fw-semibold"), width=7),
-                            dbc.Col(dbc.Button([html.I(className="bi bi-stop-fill me-1"), "Detener"], id="btn-voice-stop", color="secondary", size="sm", disabled=True, className="w-100 fw-semibold"), width=5),
-                        ], className="mb-1"),
-                        html.Div(id="voice-status-text", className="small text-muted mb-1"),
-                        html.Div(id="voice-preview-container", className="mb-2"),
-                        dcc.Input(id="voice-recording-data", type="hidden", value=""),
-                        html.Div(id="voice-dummy-start", style={"display": "none"}),
-                        html.Div(id="voice-dummy-stop", style={"display": "none"}),
-
-                        dbc.Label("O adjuntar archivo (Audio MP3/WAV/M4A, Imagen o PDF):", className="small fw-semibold text-secondary mt-2 mb-1"),
-                        dcc.Upload(
-                            id="quick-submission-upload",
-                            children=html.Div(["Arrastra y suelta o selecciona un archivo (Audio, Imagen, PDF, Texto)"]),
-                            style={
-                                'width': '100%',
-                                'height': '50px',
-                                'lineHeight': '50px',
-                                'borderWidth': '1px',
-                                'borderStyle': 'dashed',
-                                'borderRadius': '5px',
-                                'textAlign': 'center',
-                                'marginBottom': '10px',
-                                'cursor': 'pointer'
-                            },
-                            multiple=False
-                        ),
-                        html.Div(id="quick-submission-upload-preview", className="mb-2 text-muted small"),
-                        dcc.Store(id="quick-submission-upload-store", data=None),
-                        dbc.Button([html.I(className="bi bi-floppy me-2"), "Guardar Nota Clínica / Nota de Voz en Expediente"], id="btn-submit-quick-submission", color="success", className="w-100 fw-semibold"),
-                        dbc.Alert(id="quick-submission-alert", is_open=False, color="success", className="mt-3")
-                    ])
-                ], className="mb-4 shadow-sm border-0 glass-card"),
-            ], width=12, md=6),
-
             dbc.Col([
                 dbc.Card([
                     dbc.CardHeader(html.H5([html.I(className="bi bi-clipboard2-pulse me-2 text-primary"), "Historial de Evaluaciones Clínicas (Fichas y Cuestionarios)"], className="mb-0")),
                     dbc.CardBody([
                         dbc.Row([
-                            dbc.Col(dbc.Button([html.I(className="bi bi-plus-lg me-1"), "Nueva Captura Clínica"], id="btn-new-submission", color="primary", className="w-100 mb-2"), width=12, md=6),
-                            dbc.Col(dbc.Button([html.I(className="bi bi-arrow-repeat me-1"), "Sincronizar LimeSurvey"], id="btn-sync-patient-ls", color="outline-primary", className="w-100 mb-2"), width=12, md=6),
-                        ]),
-                        dbc.Row([
-                            dbc.Col(dbc.Button([html.I(className="bi bi-send me-1"), "Enviar Cuestionario de Inicio"], id="btn-quick-send-inicio", color="info", outline=True, size="sm", className="w-100 mb-2 fw-semibold"), width=12, md=6),
-                            dbc.Col(dbc.Button([html.I(className="bi bi-clipboard-check me-1"), "Enviar Cuestionario de Egreso (CRES-4)"], id="btn-quick-send-egreso", color="success", outline=True, size="sm", className="w-100 mb-2 fw-semibold"), width=12, md=6),
-                        ], className="mb-2"),
+                            dbc.Col(dbc.Button([html.I(className="bi bi-plus-lg me-1"), "Nueva Captura Clínica"], id="btn-new-submission", color="primary", className="w-100 mb-2"), width=12, md=3),
+                            dbc.Col(dbc.Button([html.I(className="bi bi-arrow-repeat me-1"), "Sincronizar LimeSurvey"], id="btn-sync-patient-ls", color="outline-primary", className="w-100 mb-2"), width=12, md=3),
+                            dbc.Col(dbc.Button([html.I(className="bi bi-send me-1"), "Enviar Cuestionario de Inicio"], id="btn-quick-send-inicio", color="info", outline=True, className="w-100 mb-2 fw-semibold"), width=12, md=3),
+                            dbc.Col(dbc.Button([html.I(className="bi bi-clipboard-check me-1"), "Enviar Cuestionario de Egreso (CRES-4)"], id="btn-quick-send-egreso", color="success", outline=True, className="w-100 mb-2 fw-semibold"), width=12, md=3),
+                        ], className="g-2 mb-2"),
                         dbc.Alert(id="patient-ls-sync-alert", is_open=False, duration=6000, className="small py-2 mb-3"),
                         dcc.Store(id="patient-ls-sync-trigger", data=0),
                         dcc.Loading(
@@ -315,7 +311,7 @@ def layout(case_id=None, **kwargs):
                         )
                     ])
                 ], className="mb-4 shadow-sm border-0 glass-card")
-            ], width=12, md=6),
+            ], width=12),
         ]),
         
         # Modal para Agendar (Original)
