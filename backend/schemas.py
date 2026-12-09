@@ -381,6 +381,23 @@ class CaseProcessDataBase(BaseModel):
     referido_externo: Optional[bool] = None
     intervencion_espora_comunitaria: Optional[bool] = None
     intervencion_espora_comunitaria_cual: Optional[str] = None
+    curp: Optional[str] = None
+    estado_origen: Optional[str] = None
+    genero: Optional[str] = None
+    discapacidad_sn: Optional[bool] = None
+    discapacidad_cual: Optional[str] = None
+    intencion_suicida: Optional[bool] = None
+    intencion_suicida_momento: Optional[List[str]] = None
+    ideacion_suicida: Optional[bool] = None
+    ideacion_suicida_momento: Optional[List[str]] = None
+    violencia_genero: Optional[bool] = None
+    violencia_sexual: Optional[bool] = None
+    violencia_familiar: Optional[bool] = None
+    consumo_sustancias: Optional[bool] = None
+    consumo_sustancias_cuales: Optional[str] = None
+    valoraciones_psiquiatricas: Optional[List[Dict[str, Any]]] = None
+    caso_supervisado: Optional[bool] = None
+    fecha_supervision: Optional[datetime] = None
 
 class CaseProcessDataUpdate(CaseProcessDataBase):
     pass

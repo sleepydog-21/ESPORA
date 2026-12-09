@@ -19,66 +19,28 @@ def layout(case_id=None, **kwargs):
         dcc.Store(id="current-case-id", data=case_id),
         
         dbc.Row([
-            dbc.Col(html.H2(id="patient-title", className="my-4 fw-bold text-primary"), width=5),
+            dbc.Col(html.H2(id="patient-title", className="my-4 fw-bold text-primary"), width=4),
             dbc.Col([
                 dbc.Button([html.I(className="bi bi-arrow-left me-1"), "Volver"], href="/therapist", color="secondary", className="mt-4 float-end glass-btn ms-2"),
                 dbc.Button([html.I(className="bi bi-exclamation-triangle-fill me-1"), "Derivar de API"], id="btn-refer-api", color="warning", className="mt-4 float-end glass-btn ms-2 fw-semibold"),
                 dbc.Button([html.I(className="bi bi-envelope me-1"), "Enviar Correo"], id="btn-open-email-modal", color="primary", className="mt-4 float-end glass-btn ms-2"),
-                dbc.Button([html.I(className="bi bi-download me-1"), "Historial"], id="btn-download-history", color="info", className="mt-4 float-end glass-btn"),
+                dbc.Button([html.I(className="bi bi-download me-1"), "Historial"], id="btn-download-history", color="info", className="mt-4 float-end glass-btn ms-2"),
+                dbc.Button([html.I(className="bi bi-journal-plus me-1"), "Nueva Nota Clínica"], id="btn-open-quick-note-modal", color="success", className="mt-4 float-end glass-btn fw-semibold"),
                 dcc.Download(id="download-history-file")
-            ], width=7)
+            ], width=8)
         ]),
         dbc.Alert(id="refer-api-alert", is_open=False, duration=8000, className="mb-3 fw-semibold"),
 
-        # Row 1: Resumen del Paciente + Notas Clínicas/Voz (izq) | Línea de Tiempo de Sesiones (der)
+        # Row 1: Resumen del Paciente (izq) | Línea de Tiempo de Sesiones (der)
         dbc.Row([
             dbc.Col([
                 dbc.Card([
-                    dbc.CardHeader(html.H5([html.I(className="bi bi-person-vcard me-2 text-primary"), "Resumen del Paciente"], className="mb-0")),
+                    dbc.CardHeader(dbc.Row([
+                        dbc.Col(html.H5([html.I(className="bi bi-person-vcard me-2 text-primary"), "Resumen del Paciente"], className="mb-0")),
+                        dbc.Col(dbc.Button([html.I(className="bi bi-mic-fill me-1"), "Nota / Voz"], id="btn-open-quick-note-card", color="success", size="sm", outline=True, className="float-end fw-semibold"), width="auto")
+                    ])),
                     dbc.CardBody([
                         html.Div(id="patient-info-content"),
-                    ])
-                ], className="mb-4 shadow-sm border-0 glass-card"),
-
-                # Notas Clínicas y Notas de Voz (Grabadora + Adjuntos) — ARRIBA para acceso inmediato
-                dbc.Card([
-                    dbc.CardHeader(html.H5([html.I(className="bi bi-journal-text me-2 text-primary"), "Notas Clínicas y Notas de Voz"], className="mb-0")),
-                    dbc.CardBody([
-                        dbc.Label("Nota Clínica Escrita:", className="small fw-semibold text-secondary mb-1"),
-                        dbc.Textarea(id="quick-submission-free-notes", placeholder="Escribe aquí notas clínicas de sesión, observaciones, acuerdos o transcripción...", rows=4, className="mb-3"),
-
-                        dbc.Label("Grabar Nota de Voz (Micrófono):", className="small fw-semibold text-secondary mb-1"),
-                        dbc.Row([
-                            dbc.Col(dbc.Button([html.I(className="bi bi-mic-fill me-1"), "Grabar Nota de Voz"], id="btn-voice-start", color="danger", outline=True, size="sm", className="w-100 fw-semibold"), width=7),
-                            dbc.Col(dbc.Button([html.I(className="bi bi-stop-fill me-1"), "Detener"], id="btn-voice-stop", color="secondary", size="sm", disabled=True, className="w-100 fw-semibold"), width=5),
-                        ], className="mb-1"),
-                        html.Div(id="voice-status-text", className="small text-muted mb-1"),
-                        html.Div(id="voice-preview-container", className="mb-2"),
-                        dcc.Input(id="voice-recording-data", type="hidden", value=""),
-                        html.Div(id="voice-dummy-start", style={"display": "none"}),
-                        html.Div(id="voice-dummy-stop", style={"display": "none"}),
-
-                        dbc.Label("O adjuntar archivo (Audio MP3/WAV/M4A, Imagen o PDF):", className="small fw-semibold text-secondary mt-2 mb-1"),
-                        dcc.Upload(
-                            id="quick-submission-upload",
-                            children=html.Div(["Arrastra y suelta o selecciona un archivo (Audio, Imagen, PDF, Texto)"]),
-                            style={
-                                'width': '100%',
-                                'height': '50px',
-                                'lineHeight': '50px',
-                                'borderWidth': '1px',
-                                'borderStyle': 'dashed',
-                                'borderRadius': '5px',
-                                'textAlign': 'center',
-                                'marginBottom': '10px',
-                                'cursor': 'pointer'
-                            },
-                            multiple=False
-                        ),
-                        html.Div(id="quick-submission-upload-preview", className="mb-2 text-muted small"),
-                        dcc.Store(id="quick-submission-upload-store", data=None),
-                        dbc.Button([html.I(className="bi bi-floppy me-2"), "Guardar Nota Clínica / Nota de Voz en Expediente"], id="btn-submit-quick-submission", color="success", className="w-100 fw-semibold"),
-                        dbc.Alert(id="quick-submission-alert", is_open=False, color="success", className="mt-3")
                     ])
                 ], className="mb-4 shadow-sm border-0 glass-card"),
             ], width=12, md=6),
@@ -89,11 +51,87 @@ def layout(case_id=None, **kwargs):
                         dbc.Col(dbc.Button("Agendar Única", id="btn-open-schedule", color="primary", size="sm", className="float-end"), width="auto")
                     ])),
                     dbc.CardBody([
-                        html.Div(id='sessions-timeline-container', style={'maxHeight': '620px', 'overflowY': 'auto'})
+                        html.Div(id='sessions-timeline-container', style={'maxHeight': '340px', 'overflowY': 'auto'})
                     ])
                 ], className="mb-4 shadow-sm border-0 glass-card")
             ], width=12, md=6),
         ]),
+
+        # Modal Nueva Nota Clínica / Nota de Voz (con consulta asociada y temas sensibles)
+        dbc.Modal([
+            dbc.ModalHeader(dbc.ModalTitle([html.I(className="bi bi-journal-text me-2 text-primary"), "Nueva Nota Clínica / Nota de Voz"])),
+            dbc.ModalBody([
+                dbc.Label("Consulta / Sesión asociada:", className="small fw-semibold text-secondary mb-1"),
+                dcc.Dropdown(
+                    id="quick-note-session-dropdown",
+                    placeholder="Selecciona la consulta asociada (o deja vacío para nota general)...",
+                    className="mb-3"
+                ),
+                dbc.Label("Temas sensibles mencionados en la sesión (selecciona todos los que apliquen):", className="small fw-semibold text-secondary mb-1"),
+                dbc.Checklist(
+                    id="quick-note-sensitive-topics",
+                    options=[
+                        {"label": "Ideación suicida", "value": "Ideación suicida"},
+                        {"label": "Intención / intento suicida", "value": "Intención / intento suicida"},
+                        {"label": "Autolesiones", "value": "Autolesiones"},
+                        {"label": "Violencia de género", "value": "Violencia de género"},
+                        {"label": "Violencia sexual", "value": "Violencia sexual"},
+                        {"label": "Violencia familiar", "value": "Violencia familiar"},
+                        {"label": "Consumo de sustancias", "value": "Consumo de sustancias"},
+                        {"label": "Crisis / Pánico", "value": "Crisis / Pánico"},
+                        {"label": "Depresión severa", "value": "Depresión severa"},
+                        {"label": "Trastornos de la alimentación", "value": "Trastornos de la alimentación"},
+                        {"label": "Alucinaciones / Psicosis", "value": "Alucinaciones / Psicosis"},
+                        {"label": "Duelo / Pérdida", "value": "Duelo / Pérdida"},
+                        {"label": "Desesperanza", "value": "Desesperanza"},
+                        {"label": "Acoso / Bullying", "value": "Acoso / Bullying"},
+                    ],
+                    value=[],
+                    inline=True,
+                    className="mb-3 small",
+                    input_class_name="me-1",
+                    label_class_name="me-3 mb-1"
+                ),
+                dbc.Label("Nota Clínica Escrita:", className="small fw-semibold text-secondary mb-1"),
+                dbc.Textarea(id="quick-submission-free-notes", placeholder="Escribe aquí notas clínicas de sesión, observaciones, acuerdos o transcripción...", rows=4, className="mb-3"),
+
+                dbc.Label("Grabar Nota de Voz (Micrófono):", className="small fw-semibold text-secondary mb-1"),
+                dbc.Row([
+                    dbc.Col(dbc.Button([html.I(className="bi bi-mic-fill me-1"), "Grabar Nota de Voz"], id="btn-voice-start", color="danger", outline=True, size="sm", className="w-100 fw-semibold"), width=7),
+                    dbc.Col(dbc.Button([html.I(className="bi bi-stop-fill me-1"), "Detener"], id="btn-voice-stop", color="secondary", size="sm", disabled=True, className="w-100 fw-semibold"), width=5),
+                ], className="mb-1"),
+                html.Div(id="voice-status-text", className="small text-muted mb-1"),
+                html.Div(id="voice-preview-container", className="mb-2"),
+                dcc.Input(id="voice-recording-data", type="hidden", value=""),
+                html.Div(id="voice-dummy-start", style={"display": "none"}),
+                html.Div(id="voice-dummy-stop", style={"display": "none"}),
+
+                dbc.Label("O adjuntar archivo (Audio MP3/WAV/M4A, Imagen o PDF):", className="small fw-semibold text-secondary mt-2 mb-1"),
+                dcc.Upload(
+                    id="quick-submission-upload",
+                    children=html.Div(["Arrastra y suelta o selecciona un archivo (Audio, Imagen, PDF, Texto)"]),
+                    style={
+                        'width': '100%',
+                        'height': '50px',
+                        'lineHeight': '50px',
+                        'borderWidth': '1px',
+                        'borderStyle': 'dashed',
+                        'borderRadius': '5px',
+                        'textAlign': 'center',
+                        'marginBottom': '10px',
+                        'cursor': 'pointer'
+                    },
+                    multiple=False
+                ),
+                html.Div(id="quick-submission-upload-preview", className="mb-2 text-muted small"),
+                dcc.Store(id="quick-submission-upload-store", data=None),
+                dbc.Alert(id="quick-submission-alert", is_open=False, color="success", className="mt-2 mb-0")
+            ]),
+            dbc.ModalFooter([
+                dbc.Button("Cerrar", id="btn-close-quick-note-modal", color="secondary", outline=True),
+                dbc.Button([html.I(className="bi bi-floppy me-2"), "Guardar Nota Clínica / Voz"], id="btn-submit-quick-submission", color="success", className="fw-semibold")
+            ])
+        ], id="quick-note-modal", is_open=False, size="lg"),
 
         # Row 2: Datos de Control del Proceso Terapéutico (antes de Fichas de Ingreso / Evaluaciones)
         dbc.Row([
@@ -126,6 +164,47 @@ def layout(case_id=None, **kwargs):
                                     {"label": "Masculino", "value": "Masculino"},
                                     {"label": "Otro", "value": "Otro"}
                                 ], placeholder="Selecciona...", className="mb-2"),
+
+                                dbc.Label("Género"),
+                                dbc.Select(id="proc-genero", options=[
+                                    {"label": "Hombre", "value": "Hombre"},
+                                    {"label": "Mujer", "value": "Mujer"},
+                                    {"label": "No binario", "value": "No binario"},
+                                    {"label": "Hombre trans", "value": "Hombre trans"},
+                                    {"label": "Mujer trans", "value": "Mujer trans"},
+                                    {"label": "Género fluido", "value": "Género fluido"},
+                                    {"label": "Prefiero no decir", "value": "Prefiero no decir"},
+                                ], placeholder="Selecciona...", className="mb-2"),
+
+                                dbc.Label("CURP"),
+                                dbc.Input(id="proc-curp", type="text", maxLength=18, placeholder="18 caracteres...", className="mb-2"),
+
+                                dbc.Label("Estado de Origen / Residencia"),
+                                dbc.Select(id="proc-estado-origen", options=[
+                                    {"label": st, "value": st} for st in [
+                                        "Aguascalientes", "Baja California", "Baja California Sur", "Campeche",
+                                        "Chiapas", "Chihuahua", "Ciudad de México", "Coahuila", "Colima",
+                                        "Durango", "Estado de México", "Guanajuato", "Guerrero", "Hidalgo",
+                                        "Jalisco", "Michoacán", "Morelos", "Nayarit", "Nuevo León", "Oaxaca",
+                                        "Puebla", "Querétaro", "Quintana Roo", "San Luis Potosí", "Sinaloa",
+                                        "Sonora", "Tabasco", "Tamaulipas", "Tlaxcala", "Veracruz", "Yucatán",
+                                        "Zacatecas", "Otro país / Extranjero"
+                                    ]
+                                ], placeholder="Selecciona estado...", className="mb-2"),
+
+                                dbc.Row([
+                                    dbc.Col([
+                                        dbc.Label("¿Discapacidad / condición perm.?"),
+                                        dbc.Select(id="proc-discapacidad-sn", options=[
+                                            {"label": "Sí", "value": "true"},
+                                            {"label": "No", "value": "false"}
+                                        ], placeholder="Selecciona...", className="mb-2"),
+                                    ], width=6),
+                                    dbc.Col([
+                                        dbc.Label("¿Cuál?"),
+                                        dbc.Input(id="proc-discapacidad-cual", type="text", placeholder="Especificar...", className="mb-2"),
+                                    ], width=6),
+                                ]),
                                 
                                 dbc.Label("Año que cursa"),
                                 dbc.Input(id="proc-ano-cursa", type="number", min=1, className="mb-2"),
@@ -244,9 +323,9 @@ def layout(case_id=None, **kwargs):
                                 ]),
                                 
                                 html.Div([
-                                    dbc.Label("DX Psiquiatría"),
-                                    dbc.Input(id="proc-dx-psiquiatria", type="text", placeholder="DX Psiquiatría...", className="mb-2"),
-                                ], id="div-proc-psiquiatria", style={"display": "none"}),
+                                    dbc.Label("Diagnóstico Psiquiátrico (DX Psiquiatría)"),
+                                    dbc.Textarea(id="proc-dx-psiquiatria", rows=2, placeholder="Escribir diagnóstico psiquiátrico si aplica...", className="mb-2"),
+                                ], id="div-proc-psiquiatria", style={"display": "block"}),
                                 
                                 dbc.Row([
                                     dbc.Col([
@@ -281,6 +360,114 @@ def layout(case_id=None, **kwargs):
                                         dbc.Textarea(id="proc-intervencion-espora-comunitaria-cual", rows=1, placeholder="Detalles de intervención...", className="mb-2"),
                                     ])
                                 ]),
+                            ], width=12, md=4),
+                        ]),
+
+                        html.Hr(className="my-3"),
+                        html.H6([html.I(className="bi bi-shield-exclamation me-2 text-danger"), "Indicadores Clínicos de Riesgo, Violencia, Consumo, Valoraciones y Supervisión"], className="text-primary fw-bold mb-3"),
+                        dbc.Row([
+                            # Bloque A: Riesgo suicida
+                            dbc.Col([
+                                dbc.Label("¿Presenta intenciones suicidas?", className="small fw-semibold"),
+                                dbc.Select(id="proc-intencion-suicida", options=[
+                                    {"label": "Sí", "value": "true"},
+                                    {"label": "No", "value": "false"}
+                                ], placeholder="Selecciona...", className="mb-2"),
+                                html.Div([
+                                    dbc.Label("¿En qué momento? (Intenciones suicidas):", className="small text-muted"),
+                                    dbc.Checklist(
+                                        id="proc-intencion-suicida-momento",
+                                        options=[
+                                            {"label": "Antes", "value": "Antes"},
+                                            {"label": "Durante", "value": "Durante"},
+                                            {"label": "Después", "value": "Después"},
+                                        ],
+                                        value=[],
+                                        inline=True,
+                                        className="mb-2 small"
+                                    )
+                                ], id="div-proc-intencion-momento", style={"display": "none"}),
+
+                                dbc.Label("¿Presenta ideación suicida?", className="small fw-semibold mt-2"),
+                                dbc.Select(id="proc-ideacion-suicida", options=[
+                                    {"label": "Sí", "value": "true"},
+                                    {"label": "No", "value": "false"}
+                                ], placeholder="Selecciona...", className="mb-2"),
+                                html.Div([
+                                    dbc.Label("¿En qué momento? (Ideación suicida):", className="small text-muted"),
+                                    dbc.Checklist(
+                                        id="proc-ideacion-suicida-momento",
+                                        options=[
+                                            {"label": "Antes", "value": "Antes"},
+                                            {"label": "Durante", "value": "Durante"},
+                                            {"label": "Después", "value": "Después"},
+                                        ],
+                                        value=[],
+                                        inline=True,
+                                        className="mb-2 small"
+                                    )
+                                ], id="div-proc-ideacion-momento", style={"display": "none"}),
+                            ], width=12, md=4),
+
+                            # Bloque B: Violencia y Consumo de Sustancias
+                            dbc.Col([
+                                dbc.Label("¿Reporta violencia de género?", className="small fw-semibold"),
+                                dbc.Select(id="proc-violencia-genero", options=[
+                                    {"label": "Sí", "value": "true"},
+                                    {"label": "No", "value": "false"}
+                                ], placeholder="Selecciona...", className="mb-2"),
+
+                                dbc.Label("¿Reporta violencia sexual?", className="small fw-semibold"),
+                                dbc.Select(id="proc-violencia-sexual", options=[
+                                    {"label": "Sí", "value": "true"},
+                                    {"label": "No", "value": "false"}
+                                ], placeholder="Selecciona...", className="mb-2"),
+
+                                dbc.Label("¿Reporta violencia familiar?", className="small fw-semibold"),
+                                dbc.Select(id="proc-violencia-familiar", options=[
+                                    {"label": "Sí", "value": "true"},
+                                    {"label": "No", "value": "false"}
+                                ], placeholder="Selecciona...", className="mb-2"),
+
+                                dbc.Label("¿Presenta problemas de consumo de sustancias?", className="small fw-semibold"),
+                                dbc.Select(id="proc-consumo-sustancias", options=[
+                                    {"label": "Sí", "value": "true"},
+                                    {"label": "No", "value": "false"}
+                                ], placeholder="Selecciona...", className="mb-2"),
+                                html.Div([
+                                    dbc.Label("¿Cuáles sustancias?", className="small text-muted"),
+                                    dbc.Input(id="proc-consumo-sustancias-cuales", type="text", placeholder="Ej. Alcohol, marihuana, tabaco...", className="mb-2")
+                                ], id="div-proc-consumo-cuales", style={"display": "none"}),
+                            ], width=12, md=4),
+
+                            # Bloque C: Valoraciones Psiquiátricas (PDF/JPG) + Supervisión del Caso
+                            dbc.Col([
+                                dbc.Label("Valoraciones Psiquiátricas (Subir PDF o JPG/PNG):", className="small fw-semibold"),
+                                dcc.Upload(
+                                    id="proc-valoraciones-upload",
+                                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png",
+                                    children=html.Div([html.I(className="bi bi-file-earmark-medical me-1"), "Arrastra o selecciona PDF / JPG"]),
+                                    style={
+                                        'width': '100%', 'height': '46px', 'lineHeight': '46px',
+                                        'borderWidth': '1px', 'borderStyle': 'dashed', 'borderRadius': '6px',
+                                        'textAlign': 'center', 'marginBottom': '8px', 'cursor': 'pointer',
+                                        'fontSize': '13px', 'color': '#00A5B8', 'borderColor': '#00A5B8'
+                                    },
+                                    multiple=False
+                                ),
+                                dcc.Store(id="proc-valoraciones-store", data=[]),
+                                html.Div(id="proc-valoraciones-list", className="mb-3 small"),
+
+                                html.Hr(className="my-2"),
+                                dbc.Label("¿El caso ha sido supervisado?", className="small fw-semibold"),
+                                dbc.Select(id="proc-caso-supervisado", options=[
+                                    {"label": "Sí", "value": "true"},
+                                    {"label": "No", "value": "false"}
+                                ], placeholder="Selecciona...", className="mb-2"),
+                                html.Div([
+                                    dbc.Label("Fecha de supervisión:", className="small text-muted"),
+                                    dbc.Input(id="proc-fecha-supervision", type="date", className="mb-2")
+                                ], id="div-proc-fecha-supervision", style={"display": "none"}),
                             ], width=12, md=4),
                         ]),
                         
@@ -1257,19 +1444,72 @@ def save_session_evolution(n_clicks, session_id, notes, modality, status, simple
 @callback(
     Output("div-proc-interrupcion", "style"),
     Output("div-proc-abandono", "style"),
-    Output("div-proc-psiquiatria", "style"),
+    Output("div-proc-intencion-momento", "style"),
+    Output("div-proc-ideacion-momento", "style"),
+    Output("div-proc-consumo-cuales", "style"),
+    Output("div-proc-fecha-supervision", "style"),
     Input("proc-estatus-proceso", "value"),
-    Input("proc-canalizacion-psiquiatria", "value")
+    Input("proc-intencion-suicida", "value"),
+    Input("proc-ideacion-suicida", "value"),
+    Input("proc-consumo-sustancias", "value"),
+    Input("proc-caso-supervisado", "value"),
 )
-def toggle_process_subfields(estatus, psiquiatria):
+def toggle_process_subfields(estatus, intencion, ideacion, consumo, supervisado):
     d_block = {"display": "block"}
     d_none = {"display": "none"}
-    
-    interrupcion_visible = d_block if estatus in ["Interrupción interna", "Interrupción externa"] else d_none
-    abandono_visible = d_block if estatus in ["Abandono", "Suspensión"] else d_none
-    psiquiatria_visible = d_block if psiquiatria == "true" else d_none
-    
-    return interrupcion_visible, abandono_visible, psiquiatria_visible
+    return (
+        d_block if estatus in ["Interrupción interna", "Interrupción externa"] else d_none,
+        d_block if estatus in ["Abandono", "Suspensión"] else d_none,
+        d_block if intencion == "true" else d_none,
+        d_block if ideacion == "true" else d_none,
+        d_block if consumo == "true" else d_none,
+        d_block if supervisado == "true" else d_none,
+    )
+
+
+def _render_valoraciones_list(items):
+    if not items:
+        return html.Span("Sin valoraciones psiquiátricas cargadas.", className="text-muted")
+    links = []
+    for idx, item in enumerate(items, start=1):
+        fname = item.get("filename", f"valoracion_{idx}.pdf")
+        ctype = item.get("content_type", "application/pdf")
+        fdata = item.get("file_data", "")
+        href = f"data:{ctype};base64,{fdata}" if fdata else "#"
+        links.append(
+            html.Div([
+                html.I(className="bi bi-file-earmark-check text-success me-1"),
+                html.A(fname, href=href, download=fname, target="_blank", className="text-decoration-none fw-semibold"),
+            ], className="mb-1")
+        )
+    return html.Div(links)
+
+
+@callback(
+    Output("proc-valoraciones-store", "data", allow_duplicate=True),
+    Output("proc-valoraciones-list", "children", allow_duplicate=True),
+    Input("proc-valoraciones-upload", "contents"),
+    State("proc-valoraciones-upload", "filename"),
+    State("proc-valoraciones-store", "data"),
+    prevent_initial_call=True
+)
+def handle_valoraciones_upload(contents, filename, current_list):
+    if not contents or not filename:
+        return dash.no_update, dash.no_update
+    items = list(current_list or [])
+    try:
+        header, b64 = contents.split(",", 1)
+        ctype = header.split(";")[0].replace("data:", "")
+        items.append({
+            "filename": filename,
+            "content_type": ctype,
+            "file_data": b64,
+            "uploaded_at": datetime.now().strftime("%Y-%m-%d %H:%M")
+        })
+    except Exception:
+        return dash.no_update, dash.no_update
+    return items, _render_valoraciones_list(items)
+
 
 # Load process data
 @callback(
@@ -1278,6 +1518,11 @@ def toggle_process_subfields(estatus, psiquiatria):
     Output("proc-semestre-inicio", "value"),
     Output("proc-edad", "value"),
     Output("proc-sexo", "value"),
+    Output("proc-genero", "value"),
+    Output("proc-curp", "value"),
+    Output("proc-estado-origen", "value"),
+    Output("proc-discapacidad-sn", "value"),
+    Output("proc-discapacidad-cual", "value"),
     Output("proc-ano-cursa", "value"),
     Output("proc-sesiones-totales", "value"),
     Output("proc-inasistencias", "value"),
@@ -1305,25 +1550,36 @@ def toggle_process_subfields(estatus, psiquiatria):
     Output("proc-referido-externo", "value"),
     Output("proc-intervencion-espora-comunitaria", "value"),
     Output("proc-intervencion-espora-comunitaria-cual", "value"),
+    Output("proc-intencion-suicida", "value"),
+    Output("proc-intencion-suicida-momento", "value"),
+    Output("proc-ideacion-suicida", "value"),
+    Output("proc-ideacion-suicida-momento", "value"),
+    Output("proc-violencia-genero", "value"),
+    Output("proc-violencia-sexual", "value"),
+    Output("proc-violencia-familiar", "value"),
+    Output("proc-consumo-sustancias", "value"),
+    Output("proc-consumo-sustancias-cuales", "value"),
+    Output("proc-valoraciones-store", "data"),
+    Output("proc-valoraciones-list", "children"),
+    Output("proc-caso-supervisado", "value"),
+    Output("proc-fecha-supervision", "value"),
     Input("current-case-id", "data"),
-    Input("edit-session-modal", "is_open"), # Reload if session updated (recalculates hours/sessions)
+    Input("edit-session-modal", "is_open"),
     State("auth-token", "data")
 )
 def load_process_data(case_id, modal_open, token):
     if not token or not case_id or modal_open:
-        return dash.no_update
+        return (dash.no_update,) * 50
         
     headers = {"Authorization": f"Bearer {token}"}
     res = requests.get(f"{API_URL}/cases/{case_id}/process-data", headers=headers)
     if res.status_code != 200:
-        return [None] * 32
+        return (None,) * 38 + ([], None, [], None, None, None, None, None, [], _render_valoraciones_list([]), None, None)
         
     data = res.json()
     
     def parse_date(date_str):
-        if date_str:
-            return date_str[:10]
-        return None
+        return date_str[:10] if date_str else None
         
     def parse_bool(bool_val):
         if bool_val is True:
@@ -1331,13 +1587,19 @@ def load_process_data(case_id, modal_open, token):
         elif bool_val is False:
             return "false"
         return None
-        
+
+    val_list = data.get("valoraciones_psiquiatricas") or []
     return (
         parse_date(data.get("fecha_solicitud")),
         parse_date(data.get("fecha_inicio")),
         data.get("semestre_inicio"),
         data.get("edad"),
         data.get("sexo"),
+        data.get("genero"),
+        data.get("curp"),
+        data.get("estado_origen"),
+        parse_bool(data.get("discapacidad_sn")),
+        data.get("discapacidad_cual"),
         data.get("ano_cursa"),
         data.get("sesiones_totales"),
         data.get("inasistencias"),
@@ -1364,7 +1626,20 @@ def load_process_data(case_id, modal_open, token):
         data.get("canalizacion_otra_cual"),
         parse_bool(data.get("referido_externo")),
         parse_bool(data.get("intervencion_espora_comunitaria")),
-        data.get("intervencion_espora_comunitaria_cual")
+        data.get("intervencion_espora_comunitaria_cual"),
+        parse_bool(data.get("intencion_suicida")),
+        data.get("intencion_suicida_momento") or [],
+        parse_bool(data.get("ideacion_suicida")),
+        data.get("ideacion_suicida_momento") or [],
+        parse_bool(data.get("violencia_genero")),
+        parse_bool(data.get("violencia_sexual")),
+        parse_bool(data.get("violencia_familiar")),
+        parse_bool(data.get("consumo_sustancias")),
+        data.get("consumo_sustancias_cuales"),
+        val_list,
+        _render_valoraciones_list(val_list),
+        parse_bool(data.get("caso_supervisado")),
+        parse_date(data.get("fecha_supervision")),
     )
 
 # Save process data
@@ -1379,6 +1654,11 @@ def load_process_data(case_id, modal_open, token):
     State("proc-semestre-inicio", "value"),
     State("proc-edad", "value"),
     State("proc-sexo", "value"),
+    State("proc-genero", "value"),
+    State("proc-curp", "value"),
+    State("proc-estado-origen", "value"),
+    State("proc-discapacidad-sn", "value"),
+    State("proc-discapacidad-cual", "value"),
     State("proc-ano-cursa", "value"),
     State("proc-sesiones-totales", "value"),
     State("proc-inasistencias", "value"),
@@ -1406,19 +1686,34 @@ def load_process_data(case_id, modal_open, token):
     State("proc-referido-externo", "value"),
     State("proc-intervencion-espora-comunitaria", "value"),
     State("proc-intervencion-espora-comunitaria-cual", "value"),
+    State("proc-intencion-suicida", "value"),
+    State("proc-intencion-suicida-momento", "value"),
+    State("proc-ideacion-suicida", "value"),
+    State("proc-ideacion-suicida-momento", "value"),
+    State("proc-violencia-genero", "value"),
+    State("proc-violencia-sexual", "value"),
+    State("proc-violencia-familiar", "value"),
+    State("proc-consumo-sustancias", "value"),
+    State("proc-consumo-sustancias-cuales", "value"),
+    State("proc-valoraciones-store", "data"),
+    State("proc-caso-supervisado", "value"),
+    State("proc-fecha-supervision", "value"),
     State("auth-token", "data"),
     prevent_initial_call=True
 )
-def save_process_data(n_clicks, case_id, f_sol, f_ini, sem_ini, edad, sexo, ano, tot, inasist, hrs_p, hrs_act, hrs_ant, seg,
-                      estatus, motivo, obs, f_fin, sem_fin, api_chk, api_cant, imp_diag, int_prev, int_prev_cant,
-                      int_dur, int_dur_cant, psiq, psiq_dx, f_psiq, otra, otra_cual, ref_ext, esp_com, esp_com_cual, token):
+def save_process_data(
+    n_clicks, case_id, f_sol, f_ini, sem_ini, edad, sexo, genero, curp, estado_origen, disc_sn, disc_cual,
+    ano, tot, inasist, hrs_p, hrs_act, hrs_ant, seg, estatus, motivo, obs, f_fin, sem_fin,
+    api_chk, api_cant, imp_diag, int_prev, int_prev_cant, int_dur, int_dur_cant,
+    psiq, psiq_dx, f_psiq, otra, otra_cual, ref_ext, esp_com, esp_com_cual,
+    int_suic, int_suic_mom, idea_suic, idea_suic_mom, vio_gen, vio_sex, vio_fam,
+    cons_sust, cons_sust_cuales, val_psiq, supervisado, f_sup, token
+):
     if not n_clicks or not case_id or not token:
         return dash.no_update, dash.no_update, dash.no_update
         
     def to_datetime(date_str):
-        if date_str:
-            return f"{date_str}T00:00:00Z"
-        return None
+        return f"{date_str}T00:00:00Z" if date_str else None
         
     def to_bool(val_str):
         if val_str == "true":
@@ -1433,6 +1728,11 @@ def save_process_data(n_clicks, case_id, f_sol, f_ini, sem_ini, edad, sexo, ano,
         "semestre_inicio": sem_ini or None,
         "edad": int(edad) if edad is not None else None,
         "sexo": sexo or None,
+        "genero": genero or None,
+        "curp": (curp or "").strip().upper() or None,
+        "estado_origen": estado_origen or None,
+        "discapacidad_sn": to_bool(disc_sn),
+        "discapacidad_cual": disc_cual or None,
         "ano_cursa": int(ano) if ano is not None else None,
         "sesiones_totales": int(tot) if tot is not None else None,
         "inasistencias": int(inasist) if inasist is not None else None,
@@ -1459,7 +1759,19 @@ def save_process_data(n_clicks, case_id, f_sol, f_ini, sem_ini, edad, sexo, ano,
         "canalizacion_otra_cual": otra_cual or None,
         "referido_externo": to_bool(ref_ext),
         "intervencion_espora_comunitaria": to_bool(esp_com),
-        "intervencion_espora_comunitaria_cual": esp_com_cual or None
+        "intervencion_espora_comunitaria_cual": esp_com_cual or None,
+        "intencion_suicida": to_bool(int_suic),
+        "intencion_suicida_momento": int_suic_mom if to_bool(int_suic) else [],
+        "ideacion_suicida": to_bool(idea_suic),
+        "ideacion_suicida_momento": idea_suic_mom if to_bool(idea_suic) else [],
+        "violencia_genero": to_bool(vio_gen),
+        "violencia_sexual": to_bool(vio_sex),
+        "violencia_familiar": to_bool(vio_fam),
+        "consumo_sustancias": to_bool(cons_sust),
+        "consumo_sustancias_cuales": cons_sust_cuales if to_bool(cons_sust) else None,
+        "valoraciones_psiquiatricas": val_psiq or [],
+        "caso_supervisado": to_bool(supervisado),
+        "fecha_supervision": to_datetime(f_sup) if to_bool(supervisado) else None,
     }
     
     headers = {"Authorization": f"Bearer {token}"}
@@ -1471,6 +1783,44 @@ def save_process_data(n_clicks, case_id, f_sol, f_ini, sem_ini, edad, sexo, ano,
             return f"Error al guardar: {res.text}", True, "danger"
     except Exception as e:
         return f"Error de conexión: {str(e)}", True, "danger"
+
+
+@callback(
+    Output("quick-note-modal", "is_open"),
+    Output("quick-note-session-dropdown", "options"),
+    Input("btn-open-quick-note-modal", "n_clicks"),
+    Input("btn-open-quick-note-card", "n_clicks"),
+    Input("btn-close-quick-note-modal", "n_clicks"),
+    State("quick-note-modal", "is_open"),
+    State("current-case-id", "data"),
+    State("auth-token", "data"),
+    prevent_initial_call=True
+)
+def toggle_quick_note_modal(n_top, n_card, n_close, is_open, case_id, token):
+    ctx = dash.callback_context
+    if not ctx.triggered:
+        return is_open, no_update
+    trig = ctx.triggered[0]["prop_id"].split(".")[0]
+    if trig == "btn-close-quick-note-modal":
+        return False, no_update
+
+    options = [{"label": "Sin sesión específica (Nota general del expediente)", "value": "NONE"}]
+    if token and case_id:
+        try:
+            res = requests.get(f"{API_URL}/cases/{case_id}", headers={"Authorization": f"Bearer {token}"})
+            if res.status_code == 200:
+                sessions = res.json().get("sessions") or []
+                for idx, s in enumerate(sessions, start=1):
+                    dt_str = (s.get("session_date") or "")[:16].replace("T", " ")
+                    st_map = {"completed": "Completada", "scheduled": "Programada", "cancelled": "Cancelada"}
+                    st_lbl = st_map.get(str(s.get("status", "")).lower(), s.get("status", ""))
+                    options.append({
+                        "label": f"Consulta #{idx} — {dt_str} ({st_lbl})",
+                        "value": str(s["id"])
+                    })
+        except Exception as e:
+            print("Error loading sessions for quick note modal:", e)
+    return True, options
 
 @callback(
     Output("quick-submission-upload-store", "data", allow_duplicate=True),
@@ -1519,17 +1869,23 @@ dash.clientside_callback(
     Output("voice-recording-data", "value"),
     Output("voice-preview-container", "children"),
     Output("voice-status-text", "children"),
+    Output("quick-note-session-dropdown", "value"),
+    Output("quick-note-sensitive-topics", "value"),
+    Output("patient-ls-sync-trigger", "data", allow_duplicate=True),
     Input("btn-submit-quick-submission", "n_clicks"),
     State("quick-submission-free-notes", "value"),
     State("quick-submission-upload-store", "data"),
     State("voice-recording-data", "value"),
+    State("quick-note-session-dropdown", "value"),
+    State("quick-note-sensitive-topics", "value"),
+    State("patient-ls-sync-trigger", "data"),
     State("current-case-id", "data"),
     State("auth-token", "data"),
     prevent_initial_call=True
 )
-def save_quick_submission(n_clicks, free_notes_val, upload_data, voice_data_json, case_id, token):
+def save_quick_submission(n_clicks, free_notes_val, upload_data, voice_data_json, selected_session_id, sensitive_topics, sync_trig, case_id, token):
     if not n_clicks:
-        return (dash.no_update,) * 9
+        return (dash.no_update,) * 12
 
     voice_attachment = None
     if voice_data_json and str(voice_data_json).strip():
@@ -1539,8 +1895,9 @@ def save_quick_submission(n_clicks, free_notes_val, upload_data, voice_data_json
         except Exception:
             voice_attachment = None
 
-    if (not free_notes_val or not free_notes_val.strip()) and not upload_data and not voice_attachment:
-        return "Debe escribir una nota clínica, grabar una nota de voz o adjuntar un archivo.", True, "warning", dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update
+    has_topics = bool(sensitive_topics)
+    if (not free_notes_val or not free_notes_val.strip()) and not upload_data and not voice_attachment and not has_topics:
+        return ("Debe escribir una nota clínica, seleccionar temas sensibles, grabar una nota de voz o adjuntar un archivo.", True, "warning") + (dash.no_update,) * 9
         
     headers = {"Authorization": f"Bearer {token}"}
     
@@ -1554,17 +1911,31 @@ def save_quick_submission(n_clicks, free_notes_val, upload_data, voice_data_json
                     template_id = t["id"]
                     break
     except Exception as e:
-        return f"Error al consultar plantillas: {str(e)}", True, "danger", dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update
+        return (f"Error al consultar plantillas: {str(e)}", True, "danger") + (dash.no_update,) * 9
         
     if not template_id:
-        return "No se encontró la plantilla 'Nota Libre / Expediente Físico (Adjunto)' en el sistema.", True, "danger", dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update
+        return ("No se encontró la plantilla 'Nota Libre / Expediente Físico (Adjunto)' en el sistema.", True, "danger") + (dash.no_update,) * 9
         
     attachments_payload = []
-    
-    # Handle manual free notes as a text file attachment
+
+    # Build structured header for clinical note (associated session + sensitive topics + written text)
+    note_sections = []
+    sess_int = None
+    if selected_session_id and str(selected_session_id) != "NONE":
+        try:
+            sess_int = int(selected_session_id)
+            note_sections.append(f"Consulta asociada: Sesión ID #{sess_int}")
+        except Exception:
+            pass
+    if sensitive_topics:
+        note_sections.append("Temas sensibles mencionados: " + ", ".join(sensitive_topics))
     if free_notes_val and free_notes_val.strip():
+        note_sections.append(free_notes_val.strip())
+
+    if note_sections:
         import base64
-        encoded_note = base64.b64encode(free_notes_val.encode("utf-8")).decode("utf-8")
+        full_note_text = "\n\n".join(note_sections)
+        encoded_note = base64.b64encode(full_note_text.encode("utf-8")).decode("utf-8")
         attachments_payload.append({
             "filename": "nota_clinica.txt",
             "content_type": "text/plain",
@@ -1582,6 +1953,7 @@ def save_quick_submission(n_clicks, free_notes_val, upload_data, voice_data_json
     payload = {
         "form_template_id": template_id,
         "case_id": int(case_id),
+        "session_id": sess_int,
         "fields": [],
         "attachments": attachments_payload
     }
@@ -1589,11 +1961,11 @@ def save_quick_submission(n_clicks, free_notes_val, upload_data, voice_data_json
     try:
         res = requests.post(f"{API_URL}/fields/submissions", json=payload, headers=headers)
         if res.status_code == 200:
-            return "✅ Nota clínica / nota de voz guardada exitosamente en el expediente.", True, "success", "", None, "", "", "", ""
+            return ("Nota clínica / nota de voz guardada exitosamente en el expediente.", True, "success", "", None, "", "", "", "", None, [], (sync_trig or 0) + 1)
         else:
-            return f"Error al guardar la nota: {res.text}", True, "danger", dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update
+            return (f"Error al guardar la nota: {res.text}", True, "danger") + (dash.no_update,) * 9
     except Exception as e:
-        return f"Error de conexión: {str(e)}", True, "danger", dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update
+        return (f"Error de conexión: {str(e)}", True, "danger") + (dash.no_update,) * 9
 
 @callback(
     Output("download-history-file", "data"),

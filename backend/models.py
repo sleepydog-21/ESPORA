@@ -308,6 +308,25 @@ class CaseProcessData(Base):
     intervencion_espora_comunitaria = Column(Boolean, nullable=True)
     intervencion_espora_comunitaria_cual = Column(Text, nullable=True)
 
+    # Nuevos campos clínicos y demográficos (reunión clínica)
+    curp = Column(String(25), nullable=True)
+    estado_origen = Column(String(100), nullable=True)
+    genero = Column(String(60), nullable=True)
+    discapacidad_sn = Column(Boolean, nullable=True)
+    discapacidad_cual = Column(String(255), nullable=True)
+    intencion_suicida = Column(Boolean, nullable=True)
+    intencion_suicida_momento = Column(JSONB, nullable=True)
+    ideacion_suicida = Column(Boolean, nullable=True)
+    ideacion_suicida_momento = Column(JSONB, nullable=True)
+    violencia_genero = Column(Boolean, nullable=True)
+    violencia_sexual = Column(Boolean, nullable=True)
+    violencia_familiar = Column(Boolean, nullable=True)
+    consumo_sustancias = Column(Boolean, nullable=True)
+    consumo_sustancias_cuales = Column(Text, nullable=True)
+    valoraciones_psiquiatricas = Column(JSONB, nullable=True)
+    caso_supervisado = Column(Boolean, nullable=True)
+    fecha_supervision = Column(DateTime(timezone=True), nullable=True)
+
     case_ref = relationship("Case", back_populates="process_data")
 
 class TherapistFeedback(Base):
