@@ -28,6 +28,18 @@ SID_PRIMER_CONTACTO = 118334
 SID_INICIO = 228334
 SID_EGRESO = 338334
 
+ESPORA_LOGO_URL = "https://raw.githubusercontent.com/sleepydog-21/ESPORA/main/frontend/assets/espora_logo.png"
+LOGO_BANNER_HTML = (
+    '<div style="text-align:center;margin-bottom:18px;padding-bottom:12px;border-bottom:3px solid #00A5B8;">'
+    f'<img src="{ESPORA_LOGO_URL}" alt="ESPORA Psicológica" style="max-height:86px;width:auto;" />'
+    '</div>'
+)
+LOGO_COMPACT_HTML = (
+    '<div style="text-align:center;margin-bottom:10px;">'
+    f'<img src="{ESPORA_LOGO_URL}" alt="ESPORA Psicológica" style="max-height:56px;width:auto;" />'
+    '</div>'
+)
+
 
 def rpc_call(method: str, params: list):
     res = httpx.post(
@@ -346,8 +358,8 @@ def rebuild_all():
         # 1. PRIMER CONTACTO (SID 118334)
         # =====================================================================
         sid1 = int(rpc_call("add_survey", [skey, SID_PRIMER_CONTACTO, "Encuesta de Primer Contacto - ESPORA", "es-MX", "G"]))
-        gid1_a = int(rpc_call("add_group", [skey, sid1, "Datos de Identificación y Disponibilidad", "Completa tus datos de contacto y elige tu entidad académica para ver los horarios disponibles en tu sede."]))
-        gid1_b = int(rpc_call("add_group", [skey, sid1, "Motivo de Consulta y Valoración Inicial", "Esta información es confidencial y nos ayuda a canalizarte adecuadamente."]))
+        gid1_a = int(rpc_call("add_group", [skey, sid1, "Datos de Identificación y Disponibilidad", LOGO_COMPACT_HTML + "<p>Completa tus datos de contacto y elige tu entidad académica para ver los horarios disponibles en tu sede.</p>"]))
+        gid1_b = int(rpc_call("add_group", [skey, sid1, "Motivo de Consulta y Valoración Inicial", LOGO_COMPACT_HTML + "<p>Esta información es confidencial y nos ayuda a canalizarte adecuadamente.</p>"]))
 
         import_q(skey, sid1, gid1_a, title="Nombre", qtype="S", order=1, mandatory="Y",
                  question_text="Nombre completo")
@@ -436,10 +448,12 @@ def rebuild_all():
         )
 
         welcome_1 = (
+            LOGO_BANNER_HTML +
             "<p>Bienvenido/a al formulario de <strong>Primer Contacto del Programa ESPORA Psicológica - UNAM</strong>.</p>"
             "<p>Tus datos son estrictamente confidenciales. Al concluir tu registro quedarás integrado/a en la lista de atención de tu entidad académica.</p>"
         )
         end_1 = (
+            LOGO_BANNER_HTML +
             "<p><strong>¡Muchas gracias por registrarte en ESPORA Psicológica!</strong></p>"
             "<p>Hemos recibido tu solicitud correctamente. Cuando se asigne tu espacio, una o un psicoterapeuta de tu sede se pondrá en contacto contigo por correo electrónico para acordar el día y la hora de tu primera sesión (te recomendamos revisar también tu carpeta de correo no deseado/spam).</p>"
             "<p>Puedes consultar nuestro <strong>Aviso de Privacidad</strong> en: "
@@ -452,34 +466,38 @@ def rebuild_all():
         # 2. INFORMACIÓN COMPLEMENTARIA DE INICIO (SID 228334)
         # =====================================================================
         sid2 = int(rpc_call("add_survey", [skey, SID_INICIO, "Información Complementaria de Inicio - ESPORA", "es-MX", "G"]))
-        gid2 = int(rpc_call("add_group", [skey, sid2, "Datos Académicos y Antecedentes Clínicos", "Por favor completa los siguientes datos para tu expediente clínico en el Programa ESPORA."]))
+        gid2 = int(rpc_call("add_group", [skey, sid2, "Datos Académicos y Antecedentes Clínicos", LOGO_COMPACT_HTML + "<p>Por favor completa los siguientes datos para tu expediente clínico en el Programa ESPORA.</p>"]))
 
         import_q(skey, sid2, gid2, title="folio", qtype="S", order=1, mandatory="N",
                  question_text="Folio de registro ESPORA o Número de cuenta UNAM",
                  help_text="Si entraste desde el enlace enviado a tu correo, confirma tu número de cuenta o folio.")
-        import_q(skey, sid2, gid2, title="edad", qtype="N", order=2, mandatory="N",
+        import_q(skey, sid2, gid2, title="curp", qtype="S", order=2, mandatory="Y",
+                 question_text="CURP",
+                 help_text="Ingresa tu Clave Única de Registro de Población (18 caracteres).",
+                 attributes={"maximum_chars": "18"})
+        import_q(skey, sid2, gid2, title="edad", qtype="N", order=3, mandatory="N",
                  question_text="Edad (años cumplidos)")
-        import_q(skey, sid2, gid2, title="cicloingreso", qtype="S", order=3, mandatory="Y",
+        import_q(skey, sid2, gid2, title="cicloingreso", qtype="S", order=4, mandatory="Y",
                  question_text="Ciclo escolar de ingreso al nivel de estudios en el que te encuentras actualmente",
                  help_text="Ejemplo: 2024-1")
-        import_q(skey, sid2, gid2, title="semestreactual", qtype="S", order=4, mandatory="Y",
+        import_q(skey, sid2, gid2, title="semestreactual", qtype="S", order=5, mandatory="Y",
                  question_text="Año o semestre que cursas actualmente")
-        import_q(skey, sid2, gid2, title="materiasadeuda", qtype="N", order=5, mandatory="Y",
+        import_q(skey, sid2, gid2, title="materiasadeuda", qtype="N", order=6, mandatory="Y",
                  question_text="Número de materias adeudadas (coloca 0 si no adeudas ninguna)")
-        import_q(skey, sid2, gid2, title="discapacidadsn", qtype="L", order=6, mandatory="Y",
+        import_q(skey, sid2, gid2, title="discapacidadsn", qtype="L", order=7, mandatory="Y",
                  question_text="¿Vives con alguna discapacidad?",
                  answers=[("SI", "Sí"), ("NO", "No")])
-        import_q(skey, sid2, gid2, title="discapacidad", qtype="S", order=7, mandatory="N",
+        import_q(skey, sid2, gid2, title="discapacidad", qtype="S", order=8, mandatory="N",
                  relevance='discapacidadsn.NAOK == "SI"',
                  question_text="En caso afirmativo, ¿cuál discapacidad? (opcional)")
-        import_q(skey, sid2, gid2, title="atencionpsico", qtype="L", order=8, mandatory="Y",
+        import_q(skey, sid2, gid2, title="atencionpsico", qtype="L", order=9, mandatory="Y",
                  question_text="¿Anteriormente habías asistido a algún espacio de atención psicológica?",
                  answers=[("SI", "Sí"), ("NO", "No")])
-        import_q(skey, sid2, gid2, title="atencionpsiq", qtype="L", order=9, mandatory="Y",
+        import_q(skey, sid2, gid2, title="atencionpsiq", qtype="L", order=10, mandatory="Y",
                  question_text="¿Anteriormente habías asistido a atención psiquiátrica?",
                  answers=[("SI", "Sí"), ("NO", "No")])
         import_q(
-            skey, sid2, gid2, title="areasafectadas", qtype="M", order=10, mandatory="Y",
+            skey, sid2, gid2, title="areasafectadas", qtype="M", order=11, mandatory="Y",
             question_text="¿Cuáles de las siguientes áreas se han visto afectadas en tu vida en relación con tu motivo de consulta?",
             subquestions=[
                 ("ESC", "Escolar"), ("FAM", "Familiar"), ("SOC", "Social"),
@@ -489,12 +507,12 @@ def rebuild_all():
             attributes={"display_columns": "2"},
         )
         import_slider_1_10(
-            skey, sid2, gid2, title="malestar110", order=11,
+            skey, sid2, gid2, title="malestar110", order=12,
             question_text="Del 1 al 10, ¿cómo te sientes actualmente?",
             left_label="1 (Muy mal)", right_label="10 (Muy bien)",
         )
         import_q(
-            skey, sid2, gid2, title="tiempomalestar", qtype="L", order=12, mandatory="Y",
+            skey, sid2, gid2, title="tiempomalestar", qtype="L", order=13, mandatory="Y",
             question_text="¿Desde cuándo empezaste a sentir el malestar actual?",
             answers=[
                 ("T1", "Hace 2 semanas"), ("T2", "Hace 1 mes"), ("T3", "Hace 3 meses"),
@@ -504,8 +522,9 @@ def rebuild_all():
             attributes={"display_columns": "2"},
         )
 
-        welcome_2 = "<p>Este cuestionario breve complementa tu expediente clínico de inicio en <strong>ESPORA Psicológica - UNAM</strong>. Toma menos de 5 minutos.</p>"
+        welcome_2 = LOGO_BANNER_HTML + "<p>Este cuestionario breve complementa tu expediente clínico de inicio en <strong>ESPORA Psicológica - UNAM</strong>. Toma menos de 5 minutos.</p>"
         end_2 = (
+            LOGO_BANNER_HTML +
             "<p><strong>¡Muchas gracias por completar tu cuestionario de inicio!</strong></p>"
             "<p>Tu información ya quedó registrada de forma confidencial en tu expediente clínico.</p>"
             '<p>Aviso de Privacidad: <a href="http://www.espora.unam.mx/aviso.html" target="_blank" rel="noreferrer noopener">http://www.espora.unam.mx/aviso.html</a></p>'
@@ -517,8 +536,8 @@ def rebuild_all():
         # 3. FORMATO DE EGRESO Y SATISFACCIÓN CRES-4 (SID 338334)
         # =====================================================================
         sid3 = int(rpc_call("add_survey", [skey, SID_EGRESO, "Formato de Egreso y Satisfacción (CRES-4) - ESPORA", "es-MX", "G"]))
-        gid3_a = int(rpc_call("add_group", [skey, sid3, "Evaluación de tu Proceso en ESPORA", "Queremos conocer tu opinión sobre el Programa ESPORA y sobre la atención que recibiste para seguir mejorando."]))
-        gid3_b = int(rpc_call("add_group", [skey, sid3, "Escala de Satisfacción con el Tratamiento (CRES-4)", "Finalmente, cuatro preguntas breves para evaluar nuestros resultados como programa."]))
+        gid3_a = int(rpc_call("add_group", [skey, sid3, "Evaluación de tu Proceso en ESPORA", LOGO_COMPACT_HTML + "<p>Queremos conocer tu opinión sobre el Programa ESPORA y sobre la atención que recibiste para seguir mejorando.</p>"]))
+        gid3_b = int(rpc_call("add_group", [skey, sid3, "Escala de Satisfacción con el Tratamiento (CRES-4)", LOGO_COMPACT_HTML + "<p>Finalmente, cuatro preguntas breves para evaluar nuestros resultados como programa.</p>"]))
 
         import_q(skey, sid3, gid3_a, title="folio", qtype="S", order=1, mandatory="N",
                  question_text="Folio de registro ESPORA o Número de cuenta UNAM")
@@ -627,8 +646,9 @@ def rebuild_all():
             ],
         )
 
-        welcome_3 = "<p>¡Hola! Gracias por haber sido parte del <strong>Programa ESPORA Psicológica - UNAM</strong>. Tus respuestas en este cuestionario de egreso son confidenciales y nos ayudan a mejorar el servicio.</p>"
+        welcome_3 = LOGO_BANNER_HTML + "<p>¡Hola! Gracias por haber sido parte del <strong>Programa ESPORA Psicológica - UNAM</strong>. Tus respuestas en este cuestionario de egreso son confidenciales y nos ayudan a mejorar el servicio.</p>"
         end_3 = (
+            LOGO_BANNER_HTML +
             "<p><strong>¡Muchas gracias por compartir tu experiencia con ESPORA!</strong></p>"
             "<p>Tus respuestas fueron registradas correctamente.</p>"
             '<p>Aviso de Privacidad: <a href="http://www.espora.unam.mx/aviso.html" target="_blank" rel="noreferrer noopener">http://www.espora.unam.mx/aviso.html</a></p>'
