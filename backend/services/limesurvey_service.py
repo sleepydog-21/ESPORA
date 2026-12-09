@@ -285,6 +285,8 @@ class LimeSurveyService:
                 if len(parts) == 2:
                     f_code, d_code = parts[0], parts[1]
                     selected_slots.append(f"{day_names.get(d_code, d_code)} ({franja_names.get(f_code, f_code)})")
+                elif len(inner) == 4 and inner[:3] in franja_names and inner[3] in day_names:
+                    selected_slots.append(f"{day_names[inner[3]]} ({franja_names[inner[:3]]})")
                 else:
                     selected_slots.append(inner)
         if selected_slots:

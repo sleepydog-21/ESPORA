@@ -118,8 +118,9 @@ FRANJAS = [
 
 def build_relevance_for_slot(day_code: str, franja_code: str) -> str:
     """
-    Genera la ecuación de relevancia ExpressionScript en LimeSurvey para que una celda/opción
-    (Día x Franja) solo esté disponible para las Entidades que abren en ese día y franja.
+    Genera la ecuación de relevancia ExpressionScript nativa en LimeSurvey para que una opción
+    (Día x Franja) solo aparezca para las Entidades que abren en ese día y franja.
+    Usa operadores booleanos nativos (== y ||) soportados 100% por ExpressionManager en PHP y JS.
     """
     allowed_codes = [
         e["code"]
@@ -130,8 +131,7 @@ def build_relevance_for_slot(day_code: str, franja_code: str) -> str:
         return "0"
     if len(allowed_codes) == len(ENTITIES):
         return "!is_empty(entidad.NAOK)"
-    quoted = ", ".join(f'"{c}"' for c in allowed_codes)
-    return f"in_array(entidad.NAOK, array({quoted}))"
+    return " || ".join(f'entidad.NAOK == "{c}"' for c in allowed_codes)
 
 
 def build_relevance_for_franja_row(franja_code: str) -> str:
@@ -145,8 +145,7 @@ def build_relevance_for_franja_row(franja_code: str) -> str:
     ]
     if len(allowed_codes) == len(ENTITIES):
         return "!is_empty(entidad.NAOK)"
-    quoted = ", ".join(f'"{c}"' for c in allowed_codes)
-    return f"in_array(entidad.NAOK, array({quoted}))"
+    return " || ".join(f'entidad.NAOK == "{c}"' for c in allowed_codes)
 
 
 def print_summary():
