@@ -477,27 +477,55 @@ def rebuild_all():
                  attributes={"maximum_chars": "18"})
         import_q(skey, sid2, gid2, title="edad", qtype="N", order=3, mandatory="N",
                  question_text="Edad (años cumplidos)")
-        import_q(skey, sid2, gid2, title="cicloingreso", qtype="S", order=4, mandatory="Y",
+        estados_mx = [
+            ("AGS", "Aguascalientes"), ("BC", "Baja California"), ("BCS", "Baja California Sur"),
+            ("CAM", "Campeche"), ("CHIS", "Chiapas"), ("CHIH", "Chihuahua"),
+            ("CDMX", "Ciudad de México"), ("COAH", "Coahuila"), ("COL", "Colima"),
+            ("DGO", "Durango"), ("EDOMEX", "Estado de México"), ("GTO", "Guanajuato"),
+            ("GRO", "Guerrero"), ("HGO", "Hidalgo"), ("JAL", "Jalisco"),
+            ("MICH", "Michoacán"), ("MOR", "Morelos"), ("NAY", "Nayarit"),
+            ("NL", "Nuevo León"), ("OAX", "Oaxaca"), ("PUE", "Puebla"),
+            ("QRO", "Querétaro"), ("QROO", "Quintana Roo"), ("SLP", "San Luis Potosí"),
+            ("SIN", "Sinaloa"), ("SON", "Sonora"), ("TAB", "Tabasco"),
+            ("TAM", "Tamaulipas"), ("TLAX", "Tlaxcala"), ("VER", "Veracruz"),
+            ("YUC", "Yucatán"), ("ZAC", "Zacatecas"), ("EXT", "Otro país / Extranjero"),
+        ]
+        import_q(skey, sid2, gid2, title="estado", qtype="!", order=4, mandatory="Y",
+                 question_text="¿De qué estado eres originario/a o resides actualmente?",
+                 answers=estados_mx)
+        import_q(skey, sid2, gid2, title="genero", qtype="L", order=5, mandatory="Y",
+                 question_text="¿Con qué género te identificas?",
+                 answers=[
+                     ("HOM", "Hombre"),
+                     ("MUJ", "Mujer"),
+                     ("NB", "No binario"),
+                     ("HT", "Hombre trans"),
+                     ("MT", "Mujer trans"),
+                     ("GF", "Género fluido"),
+                     ("PND", "Prefiero no decir"),
+                 ],
+                 attributes={"display_columns": "2"})
+        import_q(skey, sid2, gid2, title="cicloingreso", qtype="S", order=6, mandatory="Y",
                  question_text="Ciclo escolar de ingreso al nivel de estudios en el que te encuentras actualmente",
                  help_text="Ejemplo: 2024-1")
-        import_q(skey, sid2, gid2, title="semestreactual", qtype="S", order=5, mandatory="Y",
+        import_q(skey, sid2, gid2, title="semestreactual", qtype="S", order=7, mandatory="Y",
                  question_text="Año o semestre que cursas actualmente")
-        import_q(skey, sid2, gid2, title="materiasadeuda", qtype="N", order=6, mandatory="Y",
+        import_q(skey, sid2, gid2, title="materiasadeuda", qtype="N", order=8, mandatory="Y",
                  question_text="Número de materias adeudadas (coloca 0 si no adeudas ninguna)")
-        import_q(skey, sid2, gid2, title="discapacidadsn", qtype="L", order=7, mandatory="Y",
+        import_q(skey, sid2, gid2, title="discapacidadsn", qtype="L", order=9, mandatory="Y",
                  question_text="¿Vives con alguna discapacidad?",
                  answers=[("SI", "Sí"), ("NO", "No")])
-        import_q(skey, sid2, gid2, title="discapacidad", qtype="S", order=8, mandatory="N",
+        import_q(skey, sid2, gid2, title="discapacidad", qtype="S", order=10, mandatory="N",
                  relevance='discapacidadsn.NAOK == "SI"',
                  question_text="En caso afirmativo, ¿cuál discapacidad? (opcional)")
-        import_q(skey, sid2, gid2, title="atencionpsico", qtype="L", order=9, mandatory="Y",
+        import_q(skey, sid2, gid2, title="atencionpsico", qtype="L", order=11, mandatory="Y",
                  question_text="¿Anteriormente habías asistido a algún espacio de atención psicológica?",
                  answers=[("SI", "Sí"), ("NO", "No")])
-        import_q(skey, sid2, gid2, title="atencionpsiq", qtype="L", order=10, mandatory="Y",
+        import_q(skey, sid2, gid2, title="atencionpsiq", qtype="L", order=12, mandatory="Y",
                  question_text="¿Anteriormente habías asistido a atención psiquiátrica?",
                  answers=[("SI", "Sí"), ("NO", "No")])
         import_q(
-            skey, sid2, gid2, title="areasafectadas", qtype="M", order=11, mandatory="Y",
+            skey, sid2, gid2, title="areasafectadas", qtype="M", order=13, mandatory="Y",
             question_text="¿Cuáles de las siguientes áreas se han visto afectadas en tu vida en relación con tu motivo de consulta?",
             subquestions=[
                 ("ESC", "Escolar"), ("FAM", "Familiar"), ("SOC", "Social"),
@@ -507,12 +535,12 @@ def rebuild_all():
             attributes={"display_columns": "2"},
         )
         import_slider_1_10(
-            skey, sid2, gid2, title="malestar110", order=12,
+            skey, sid2, gid2, title="malestar110", order=14,
             question_text="Del 1 al 10, ¿cómo te sientes actualmente?",
             left_label="1 (Muy mal)", right_label="10 (Muy bien)",
         )
         import_q(
-            skey, sid2, gid2, title="tiempomalestar", qtype="L", order=13, mandatory="Y",
+            skey, sid2, gid2, title="tiempomalestar", qtype="L", order=15, mandatory="Y",
             question_text="¿Desde cuándo empezaste a sentir el malestar actual?",
             answers=[
                 ("T1", "Hace 2 semanas"), ("T2", "Hace 1 mes"), ("T3", "Hace 3 meses"),
