@@ -17,7 +17,7 @@ import os
 import re
 import sys
 import xml.etree.ElementTree as ET
-import requests
+import httpx as requests
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from config import settings

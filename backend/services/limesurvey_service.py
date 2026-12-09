@@ -290,10 +290,15 @@ class LimeSurveyService:
         if selected_slots:
             data["horarios_disponibles"] = ", ".join(selected_slots)
 
-        # Contactos de emergencia (encuesta 118334)
-        emergency_name = data.pop("contacto1", None) or data.pop("emergency_contact_name", None)
-        emergency_rel = data.pop("contacto2", None) or data.pop("conacto2", None) or data.pop("emergency_contact_relation", None)
-        emergency_phone = data.pop("contacto3", None) or data.pop("emergency_contact_phone", None)
+        # Contactos de emergencia (encuesta 118334: soporta nuevo formato Q 'contacto[NOM/PAR/TEL/COR]' y anterior contacto1/2/3)
+        emergency_name = data.pop("contacto[NOM]", None) or data.pop("contacto1", None) or data.pop("emergency_contact_name", None)
+        emergency_rel = data.pop("contacto[PAR]", None) or data.pop("contacto2", None) or data.pop("conacto2", None) or data.pop("emergency_contact_relation", None)
+        emergency_phone = data.pop("contacto[TEL]", None) or data.pop("contacto3", None) or data.pop("emergency_contact_phone", None)
+        emergency_email = data.pop("contacto[COR]", None)
+        if emergency_email and emergency_phone:
+            emergency_phone = f"{emergency_phone} | {emergency_email}"
+        elif emergency_email and not emergency_phone:
+            emergency_phone = emergency_email
 
         if not full_name:
             full_name = "Aspirante LimeSurvey Sin Nombre"
@@ -326,7 +331,8 @@ class LimeSurveyService:
             ordered_labels = [
                 ("sentimiento", "Sentimiento"),
                 ("motivo", "Motivo"),
-                ("actualmente", "Riesgo actual"),
+                ("riesgo", "¿Se siente en riesgo?"),
+                ("actualmente", "Detalle de riesgo"),
             ]
             summary_parts = []
             for field_key, label in ordered_labels:

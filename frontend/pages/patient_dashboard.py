@@ -1657,8 +1657,10 @@ def handle_email_template_type(template_type, is_open, token):
     form_select_style = {"display": "block"} if template_type == "form" else {"display": "none"}
     
     options = [
-        {"label": "📋 Información Complementaria de Inicio (LimeSurvey #228334)", "value": "LS_228334"},
-        {"label": "🏁 Formato de Egreso y Satisfacción CRES-4 (LimeSurvey #338334)", "value": "LS_338334"},
+        {"label": "Información Complementaria de Inicio (LimeSurvey #228334)", "value": "LS_228334"},
+        {"label": "Recordatorio: Cuestionario de Inicio (con enlace #228334)", "value": "LS_228334_REM"},
+        {"label": "Formato de Egreso y Satisfacción CRES-4 (LimeSurvey #338334)", "value": "LS_338334"},
+        {"label": "Recordatorio: Cuestionario de Egreso CRES-4 (con enlace #338334)", "value": "LS_338334_REM"},
     ]
     if token and is_open:
         headers = {"Authorization": f"Bearer {token}"}
@@ -1754,38 +1756,61 @@ def update_email_content(is_open, template_type, form_name, case_id, token):
         )
     elif template_type == "form":
         folio_ref = participant_folio or participant_account
-        if form_name == "LS_228334":
-            ls_url = f"https://ls-test.c3.unam.mx/228334?newtest=Y&lang=es-MX&folio={folio_ref}"
-            subject = "Cuestionario de Información de Inicio - Programa ESPORA"
+        ls_inicio_url = f"https://ls-test.c3.unam.mx/index.php/228334?newtest=Y&lang=es-MX&folio={folio_ref}"
+        ls_egreso_url = f"https://ls-test.c3.unam.mx/index.php/338334?newtest=Y&lang=es-MX&folio={folio_ref}"
+        lower_form = (form_name or "").lower()
+
+        if form_name in ("LS_228334", "LS_228334_REM") or "inicio" in lower_form:
+            is_rem = form_name == "LS_228334_REM"
+            subject = (
+                "Recordatorio: Cuestionario de Información de Inicio - Programa ESPORA"
+                if is_rem else
+                "Cuestionario de Información de Inicio - Programa ESPORA"
+            )
+            intro = (
+                "Te enviamos este breve recordatorio para completar tu cuestionario de información de inicio en el Programa ESPORA (toma menos de 5 minutos):"
+                if is_rem else
+                "Para completar tu expediente clínico de inicio en el Programa ESPORA, te pedimos responder este breve cuestionario (toma menos de 5 minutos):"
+            )
             body = (
                 f"Hola {participant_name},\n\n"
-                f"Para completar tu expediente clínico de inicio en el Programa ESPORA, te pedimos responder este breve cuestionario (toma menos de 5 minutos):\n\n"
-                f"🔗 Enlace directo: {ls_url}\n"
-                f"📌 Tu Folio ESPORA: {participant_folio or 'N/D'} (o No. de cuenta: {participant_account or 'N/D'})\n\n"
+                f"{intro}\n\n"
+                f"Enlace directo: {ls_inicio_url}\n"
+                f"Tu Folio ESPORA: {participant_folio or 'N/D'} (o No. de cuenta: {participant_account or 'N/D'})\n\n"
                 f"Muchas gracias,\n"
                 f"{therapist_name}\n"
                 f"Programa ESPORA"
             )
-        elif form_name == "LS_338334":
-            ls_url = f"https://ls-test.c3.unam.mx/338334?newtest=Y&lang=es-MX&folio={folio_ref}"
-            subject = "Cuestionario de Egreso y Satisfacción (CRES-4) - Programa ESPORA"
+        elif form_name in ("LS_338334", "LS_338334_REM") or "egreso" in lower_form or "cres" in lower_form:
+            is_rem = form_name == "LS_338334_REM"
+            subject = (
+                "Recordatorio: Cuestionario de Egreso y Satisfacción (CRES-4) - Programa ESPORA"
+                if is_rem else
+                "Cuestionario de Egreso y Satisfacción (CRES-4) - Programa ESPORA"
+            )
+            intro = (
+                "Te recordamos responder tu cuestionario confidencial de cierre del Programa ESPORA en el siguiente enlace:"
+                if is_rem else
+                "Queremos conocer tu opinión sobre el Programa ESPORA y sobre la atención que recibiste durante estas semanas con el objetivo de seguir mejorando.\n\nPor favor responde el siguiente cuestionario confidencial de cierre:"
+            )
             body = (
                 f"Hola {participant_name},\n\n"
-                f"Queremos conocer tu opinión sobre el Programa ESPORA y sobre la atención que recibiste durante estas semanas con el objetivo de seguir mejorando.\n\n"
-                f"Por favor responde el siguiente cuestionario confidencial de cierre:\n"
-                f"🔗 Enlace directo: {ls_url}\n"
-                f"📌 Tu Folio ESPORA: {participant_folio or 'N/D'} (o No. de cuenta: {participant_account or 'N/D'})\n\n"
+                f"{intro}\n\n"
+                f"Enlace directo: {ls_egreso_url}\n"
+                f"Tu Folio ESPORA: {participant_folio or 'N/D'} (o No. de cuenta: {participant_account or 'N/D'})\n\n"
                 f"¡Muchas gracias por tu confianza!\n"
                 f"{therapist_name}\n"
                 f"Programa ESPORA"
             )
         else:
             selected_form = form_name or "Cuestionario de Seguimiento"
-            subject = f"Formulario por responder: {selected_form} - Programa ESPORA"
+            subject = f"Recordatorio de formulario: {selected_form} - Programa ESPORA"
             body = (
                 f"Hola {participant_name},\n\n"
-                f"Por favor contesta este cuestionario ({selected_form}) antes de nuestra próxima cita.\n\n"
-                f"Puedes ingresar a la plataforma institucional ESPORA con tu correo para completar tus respuestas.\n\n"
+                f"Por favor contesta tu cuestionario ({selected_form}) antes de nuestra próxima cita utilizando el enlace correspondiente:\n\n"
+                f"- Cuestionario de Inicio: {ls_inicio_url}\n"
+                f"- Cuestionario de Egreso (CRES-4): {ls_egreso_url}\n\n"
+                f"Tu Folio ESPORA: {participant_folio or 'N/D'} (o No. de cuenta: {participant_account or 'N/D'})\n\n"
                 f"Saludos cordiales,\n"
                 f"{therapist_name}\n"
                 f"Programa ESPORA"
